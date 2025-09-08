@@ -33,9 +33,21 @@ const Projects = () => {
     // Simulate loading delay
     await new Promise(resolve => setTimeout(resolve, 1500));
 
-    if (password === 'default123') {
-      // Navigate to the project
-      navigate(selectedProject.path);
+    // Check password based on project
+    const isCorrectPassword = 
+      (selectedProject.id === 'project-capiz' && password === 'default123') ||
+      (selectedProject.id === 'basud-mogwai' && password === 'mogwai123');
+
+    if (isCorrectPassword) {
+      // Check if it's an external link
+      if (selectedProject.path.startsWith('http')) {
+        // Open external link in new tab
+        window.open(selectedProject.path, '_blank');
+        handleCloseModal();
+      } else {
+        // Navigate to internal project
+        navigate(selectedProject.path);
+      }
     } else {
       setError('Invalid password. Please try again.');
       setIsLoading(false);
@@ -52,6 +64,16 @@ const Projects = () => {
       bgColor: 'bg-slate-800/20',
       borderColor: 'border-slate-600/30',
       path: '/project-capiz-$2y$10$Op7CVkmQekB3MEaw15KxQuXU0.lLyIBTsfdQXIB8eEPTPS0r3MZyu'
+    },
+    {
+      id: 'basud-mogwai',
+      title: 'Basud Mogwai',
+      description: 'Project SPARK: Prototype Solar-Powered Automated SMART Wire Fault Detector, Isolation, and Monitoring System',
+      icon: '⚡',
+      color: 'from-green-600 to-green-800',
+      bgColor: 'bg-green-800/20',
+      borderColor: 'border-green-600/30',
+      path: 'https://basud-mogwai.web.app/'
     },
     // Add more projects here in the future
     {
@@ -301,7 +323,10 @@ const Projects = () => {
                    animate={{ opacity: 1, y: 0 }}
                    transition={{ delay: 0.4 }}
                  >
-                   Enter password to access this project
+                   {selectedProject?.path.startsWith('http') 
+                     ? 'Enter password to open external project' 
+                     : 'Enter password to access this project'
+                   }
                  </motion.p>
                </div>
 
@@ -368,8 +393,8 @@ const Projects = () => {
                        </>
                      ) : (
                        <>
-                         <span>🔐</span>
-                         Access Project
+                         <span>{selectedProject?.path.startsWith('http') ? '🌐' : '🔐'}</span>
+                         {selectedProject?.path.startsWith('http') ? 'Open Project' : 'Access Project'}
                        </>
                      )}
                    </motion.button>

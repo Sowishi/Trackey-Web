@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import logo from '../assets/basud_logo.png';
+import logo from '../../assets/basud_logo.png';
 
-const WaterMonitoring = ({ onLogout }) => {
+const WaterMonitoring = () => {
   const [selectedTimeframe, setSelectedTimeframe] = useState('realtime');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -294,19 +294,23 @@ const WaterMonitoring = ({ onLogout }) => {
               Save PDF
             </motion.button>
 
-            {/* Logout Button */}
-            <motion.button
-              onClick={onLogout}
+            {/* Back to Projects Button */}
+            <Link
+              to="/"
               className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 font-semibold py-2 px-4 rounded-lg transition-all duration-200 flex items-center gap-2"
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 1.2 }}
             >
-              <span>🚪</span>
-              Logout
-            </motion.button>
+              <motion.span
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 1.2 }}
+                className="flex items-center gap-2"
+              >
+                <span>←</span>
+                Back to Projects
+              </motion.span>
+            </Link>
 
             </motion.div>
           </motion.div>

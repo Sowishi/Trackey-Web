@@ -8,7 +8,7 @@ function App() {
     <Router>
       <Routes>
         <Route path="/" element={<Projects />} />
-        <Route path="/project-capiz" element={<WaterMonitoring />} />
+        <Route path="/project-capiz-$2y$10$Op7CVkmQekB3MEaw15KxQuXU0.lLyIBTsfdQXIB8eEPTPS0r3MZyu" element={<WaterMonitoring />} />
       </Routes>
     </Router>
   )

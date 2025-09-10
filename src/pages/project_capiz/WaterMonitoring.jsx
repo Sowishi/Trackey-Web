@@ -2,10 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import logo from '../../assets/basud_logo.png';
+import { onValue, ref } from 'firebase/database';
+import { database } from '../../../firebase';
 
 const WaterMonitoring = () => {
   const [selectedTimeframe, setSelectedTimeframe] = useState('realtime');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [latestData, setLatestData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
   const dropdownRef = useRef(null);
 
   // Close dropdown when clicking outside
@@ -22,21 +26,115 @@ const WaterMonitoring = () => {
     };
   }, []);
 
-  // Hardcoded values for Water Quality
-  const waterQualityData = {
-    'Dissolve Oxygen': { value: '8.5 mg/L', status: 'good', icon: '💧' },
-    'Electrical Conductivity': { value: '450 μS/cm', status: 'good', icon: '⚡' },
-    'Potential of Hydrogen': { value: '7.2 pH', status: 'excellent', icon: '🧪' },
-    'Salinity': { value: '0.3 ppt', status: 'good', icon: '🧂' },
-    'Total Dissolve Solids': { value: '320 mg/L', status: 'good', icon: '🔬' },
-    'Temperature': { value: '22.5°C', status: 'good', icon: '🌡️' },
-    'Turbidity': { value: '1.2 NTU', status: 'excellent', icon: '💨' }
+  // Function to determine status based on actual values
+  const getWaterQualityStatus = (parameter, value) => {
+    switch (parameter) {
+      case 'do':
+        if (value >= 6) return 'excellent';
+        if (value >= 4) return 'good';
+        if (value >= 2) return 'warning';
+        return 'danger';
+      case 'ph':
+        if (value >= 6.5 && value <= 8.5) return 'excellent';
+        if (value >= 6 && value <= 9) return 'good';
+        if (value >= 5.5 && value <= 9.5) return 'warning';
+        return 'danger';
+      case 'temp':
+        if (value >= 20 && value <= 25) return 'excellent';
+        if (value >= 15 && value <= 30) return 'good';
+        if (value >= 10 && value <= 35) return 'warning';
+        return 'danger';
+      case 'turbidity':
+        if (value <= 1) return 'excellent';
+        if (value <= 5) return 'good';
+        if (value <= 10) return 'warning';
+        return 'danger';
+      case 'ec':
+        if (value <= 500) return 'excellent';
+        if (value <= 1000) return 'good';
+        if (value <= 2000) return 'warning';
+        return 'danger';
+      case 'tds':
+        if (value <= 300) return 'excellent';
+        if (value <= 600) return 'good';
+        if (value <= 1000) return 'warning';
+        return 'danger';
+      case 'salinity':
+        if (value <= 0.5) return 'excellent';
+        if (value <= 1) return 'good';
+        if (value <= 2) return 'warning';
+        return 'danger';
+      default:
+        return 'good';
+    }
   };
 
-  // Hardcoded values for Water Level
-  const waterLevelData = {
-    'Water Container': { value: 'Tank A', status: 'active', icon: '🏺' },
-    'Water Level': { value: '75%', status: 'good', icon: '📊' }
+  const getWaterLevelStatus = (level) => {
+    if (level >= 80) return 'excellent';
+    if (level >= 60) return 'good';
+    if (level >= 40) return 'warning';
+    return 'danger';
+  };
+
+  // Process latest data to create water quality data
+  const getWaterQualityData = () => {
+    if (!latestData) return {};
+    
+    return {
+      'Dissolve Oxygen': { 
+        value: `${latestData.do?.toFixed(2) || 'N/A'} mg/L`, 
+        status: getWaterQualityStatus('do', latestData.do), 
+        icon: '💧' 
+      },
+      'Electrical Conductivity': { 
+        value: `${latestData.ec?.toFixed(2) || 'N/A'} μS/cm`, 
+        status: getWaterQualityStatus('ec', latestData.ec), 
+        icon: '⚡' 
+      },
+      'Potential of Hydrogen': { 
+        value: `${latestData.ph?.toFixed(2) || 'N/A'} pH`, 
+        status: getWaterQualityStatus('ph', latestData.ph), 
+        icon: '🧪' 
+      },
+      'Salinity': { 
+        value: `${latestData.salinity?.toFixed(2) || 'N/A'} ppt`, 
+        status: getWaterQualityStatus('salinity', latestData.salinity), 
+        icon: '🧂' 
+      },
+      'Total Dissolve Solids': { 
+        value: `${latestData.tds?.toFixed(2) || 'N/A'} mg/L`, 
+        status: getWaterQualityStatus('tds', latestData.tds), 
+        icon: '🔬' 
+      },
+      'Temperature': { 
+        value: `${latestData.temp?.toFixed(2) || 'N/A'}°C`, 
+        status: getWaterQualityStatus('temp', latestData.temp), 
+        icon: '🌡️' 
+      },
+      'Turbidity': { 
+        value: `${latestData.turbidity?.toFixed(2) || 'N/A'} NTU`, 
+        status: getWaterQualityStatus('turbidity', latestData.turbidity), 
+        icon: '💨' 
+      }
+    };
+  };
+
+  // Process latest data to create water level data
+  const getWaterLevelData = () => {
+    if (!latestData) return {};
+    
+    return {
+      'Water Cistern': { 
+        value: `${latestData.waterCistern?.toFixed(1) || 'N/A'}%`, 
+        status: getWaterLevelStatus(latestData.waterCistern), 
+        icon: '🏺' 
+      },
+      'Water Tank': { 
+        value: `${latestData.waterTank?.toFixed(1) || 'N/A'}%`, 
+        status: getWaterLevelStatus(latestData.waterTank), 
+        icon: '📊' 
+      }
+    };
   };
 
   const timeframes = [
@@ -138,6 +236,34 @@ const WaterMonitoring = () => {
       }
     }
   };
+
+
+  useEffect(() => {
+    const dataRef = ref(database, '/Capiz/pushed_data');
+    onValue(dataRef, (snapshot) => {
+      const data = snapshot.val();
+      console.log('Raw data from Firebase:', data);
+      
+      if (data) {
+        // Convert object to array and find the latest entry based on timestamp
+        const dataArray = Object.values(data);
+        const latestEntry = dataArray.reduce((latest, current) => {
+          if (!latest || current.timestamp > latest.timestamp) {
+            return current;
+          }
+          return latest;
+        }, null);
+        
+        console.log('Latest data entry:', latestEntry);
+        setLatestData(latestEntry);
+        setIsLoading(false);
+      } else {
+        console.log('No data available');
+        setIsLoading(false);
+      }
+    });
+  }, []);
+
 
   return (
     <motion.div 
@@ -343,7 +469,17 @@ const WaterMonitoring = () => {
               </h2>
             </motion.div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {Object.entries(waterQualityData).map(([parameter, data], index) => (
+              {isLoading ? (
+                <div className="col-span-2 flex items-center justify-center py-8">
+                  <motion.div
+                    className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-400"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                  ></motion.div>
+                  <span className="ml-3 text-slate-300">Loading data...</span>
+                </div>
+              ) : (
+                Object.entries(getWaterQualityData()).map(([parameter, data], index) => (
                 <motion.div
                   key={parameter}
                   className={`${getStatusBg(data.status)} border rounded-xl p-4 group`}
@@ -386,7 +522,8 @@ const WaterMonitoring = () => {
                     {data.value}
                   </motion.p>
                 </motion.div>
-              ))}
+                ))
+              )}
             </div>
           </motion.div>
 
@@ -414,7 +551,17 @@ const WaterMonitoring = () => {
               </h2>
             </motion.div>
             <div className="grid grid-cols-1 gap-4">
-              {Object.entries(waterLevelData).map(([parameter, data], index) => (
+              {isLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <motion.div
+                    className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-400"
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                  ></motion.div>
+                  <span className="ml-3 text-slate-300">Loading data...</span>
+                </div>
+              ) : (
+                Object.entries(getWaterLevelData()).map(([parameter, data], index) => (
                 <motion.div
                   key={parameter}
                   className={`${getStatusBg(data.status)} border rounded-xl p-6 group`}
@@ -457,7 +604,8 @@ const WaterMonitoring = () => {
                     {data.value}
                   </motion.p>
                 </motion.div>
-              ))}
+                ))
+              )}
             </div>
           </motion.div>
         </motion.div>

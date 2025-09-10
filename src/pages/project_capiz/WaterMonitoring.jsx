@@ -10,6 +10,8 @@ const WaterMonitoring = () => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [latestData, setLatestData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
+  const [allData, setAllData] = useState([]);
   const dropdownRef = useRef(null);
 
   // Close dropdown when clicking outside
@@ -168,8 +170,11 @@ const WaterMonitoring = () => {
   };
 
   const handleSavePDF = () => {
-    // Placeholder for PDF generation functionality
-    alert('PDF generation feature will be implemented here!');
+    setIsPdfModalOpen(true);
+  };
+
+  const closePdfModal = () => {
+    setIsPdfModalOpen(false);
   };
 
   // Animation variants
@@ -245,17 +250,15 @@ const WaterMonitoring = () => {
       console.log('Raw data from Firebase:', data);
       
       if (data) {
-        // Convert object to array and find the latest entry based on timestamp
-        const dataArray = Object.values(data);
-        const latestEntry = dataArray.reduce((latest, current) => {
-          if (!latest || current.timestamp > latest.timestamp) {
-            return current;
-          }
-          return latest;
-        }, null);
+        // Convert object to array and sort by timestamp (newest first)
+        const dataArray = Object.values(data).sort((a, b) => b.timestamp - a.timestamp);
+        
+        // Find the latest entry
+        const latestEntry = dataArray[0];
         
         console.log('Latest data entry:', latestEntry);
         setLatestData(latestEntry);
+        setAllData(dataArray);
         setIsLoading(false);
       } else {
         console.log('No data available');
@@ -263,6 +266,24 @@ const WaterMonitoring = () => {
       }
     });
   }, []);
+
+  // Timer for minute updates in PDF modal
+  useEffect(() => {
+    if (isPdfModalOpen) {
+      const interval = setInterval(() => {
+        const dataRef = ref(database, '/Capiz/pushed_data');
+        onValue(dataRef, (snapshot) => {
+          const data = snapshot.val();
+          if (data) {
+            const dataArray = Object.values(data).sort((a, b) => b.timestamp - a.timestamp);
+            setAllData(dataArray);
+          }
+        });
+      }, 60000); // Update every minute
+
+      return () => clearInterval(interval);
+    }
+  }, [isPdfModalOpen]);
 
 
   return (
@@ -610,6 +631,178 @@ const WaterMonitoring = () => {
           </motion.div>
         </motion.div>
       </div>
+
+      {/* PDF Modal */}
+      <AnimatePresence>
+        {isPdfModalOpen && (
+          <motion.div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <motion.div
+              className="bg-slate-900/95 backdrop-blur-sm border border-slate-600/50 rounded-2xl w-full max-w-7xl h-[90vh] flex flex-col"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-6 border-b border-slate-600/50">
+                <div className="flex items-center gap-3">
+                  <motion.div 
+                    className="w-10 h-10 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg flex items-center justify-center text-xl"
+                    whileHover={{ rotate: 360 }}
+                    transition={{ duration: 0.5 }}
+                  >
+                    📊
+                  </motion.div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-cyan-400">Water Monitoring Data</h2>
+                    <p className="text-slate-400">Real-time data table - Updates every minute</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  <motion.button
+                    onClick={closePdfModal}
+                    className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <span>✕</span>
+                    Close
+                  </motion.button>
+                </div>
+              </div>
+
+              {/* Modal Content - Table */}
+              <div className="flex-1 overflow-hidden p-6">
+                <div className="h-full overflow-auto">
+                  <div className="bg-slate-800/30 rounded-xl border border-slate-600/30 overflow-hidden">
+                    <table className="w-full">
+                      <thead className="bg-slate-700/50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Timestamp</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">DO (mg/L)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">EC (μS/cm)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">pH</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Salinity (ppt)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">TDS (mg/L)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Temp (°C)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Turbidity (NTU)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Cistern (%)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Tank (%)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {allData.length === 0 ? (
+                          <tr>
+                            <td colSpan="10" className="px-4 py-8 text-center text-slate-400">
+                              <motion.div
+                                className="flex items-center justify-center gap-3"
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ delay: 0.2 }}
+                              >
+                                <motion.div
+                                  className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
+                                  animate={{ rotate: 360 }}
+                                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                ></motion.div>
+                                Loading data...
+                              </motion.div>
+                            </td>
+                          </tr>
+                        ) : (
+                          allData.map((entry, index) => (
+                            <motion.tr
+                              key={entry.timestamp || index}
+                              className={`border-b border-slate-600/30 hover:bg-slate-700/20 transition-colors duration-200 ${
+                                index === 0 ? 'bg-cyan-500/10' : ''
+                              }`}
+                              initial={{ opacity: 0, y: 20 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ delay: index * 0.05 }}
+                            >
+                              <td className="px-4 py-3 text-slate-300">
+                                {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.do ? entry.do.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.ec ? entry.ec.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.ph ? entry.ph.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.salinity ? entry.salinity.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.tds ? entry.tds.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.temp ? entry.temp.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.waterCistern ? entry.waterCistern.toFixed(1) : 'N/A'}
+                              </td>
+                              <td className="px-4 py-3 text-slate-200">
+                                {entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'}
+                              </td>
+                            </motion.tr>
+                          ))
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                  
+                  {/* Data Summary */}
+                  <motion.div 
+                    className="mt-4 bg-slate-800/30 rounded-xl border border-slate-600/30 p-4"
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                  >
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                      <div>
+                        <p className="text-slate-400 text-sm">Total Records</p>
+                        <p className="text-cyan-400 text-xl font-bold">{allData.length}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-sm">Latest Update</p>
+                        <p className="text-green-400 text-sm font-semibold">
+                          {allData.length > 0 && allData[0].timestamp 
+                            ? new Date(allData[0].timestamp).toLocaleTimeString() 
+                            : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-sm">Data Range</p>
+                        <p className="text-blue-400 text-sm font-semibold">
+                          {allData.length > 1 
+                            ? `${Math.round((allData[0].timestamp - allData[allData.length - 1].timestamp) / (1000 * 60 * 60))} hours`
+                            : 'N/A'}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-sm">Auto Refresh</p>
+                        <p className="text-yellow-400 text-sm font-semibold">Every 1 min</p>
+                      </div>
+                    </div>
+                  </motion.div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

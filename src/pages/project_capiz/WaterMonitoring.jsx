@@ -91,10 +91,11 @@ const WaterMonitoring = () => {
   };
 
   const getWaterLevelStatus = (level) => {
-    if (level >= 80) return 'excellent';
-    if (level >= 60) return 'good';
-    if (level >= 40) return 'warning';
-    return 'danger';
+    // Assuming water level in cm - adjust thresholds based on your tank/cistern dimensions
+    if (level >= 80) return 'excellent';  // 80+ cm
+    if (level >= 60) return 'good';       // 60-79 cm
+    if (level >= 40) return 'warning';    // 40-59 cm
+    return 'danger';                      // Below 40 cm
   };
 
   // Process latest data to create water quality data
@@ -146,12 +147,12 @@ const WaterMonitoring = () => {
     
     return {
       'Water Cistern': { 
-        value: `${latestData.waterCistern?.toFixed(1) || 'N/A'}%`, 
+        value: `${latestData.waterCistern?.toFixed(1) || 'N/A'} cm`, 
         status: getWaterLevelStatus(latestData.waterCistern), 
         icon: '🏺' 
       },
       'Water Tank': { 
-        value: `${latestData.waterTank?.toFixed(1) || 'N/A'}%`, 
+        value: `${latestData.waterTank?.toFixed(1) || 'N/A'} cm`, 
         status: getWaterLevelStatus(latestData.waterTank), 
         icon: '📊' 
       }
@@ -278,8 +279,8 @@ const WaterMonitoring = () => {
       'TDS (mg/L)',
       'Temp (°C)',
       'Turbidity (NTU)',
-      'Cistern (%)',
-      'Tank (%)'
+      'Cistern (cm)',
+      'Tank (cm)'
     ];
 
     // Add table
@@ -536,7 +537,10 @@ const WaterMonitoring = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: "easeOut", delay: 0.6 }}
             >
-              Real-time water quality & level monitoring system
+             Solar-Powered Smart Aquaculture System 
+with Real-time Water Monitoring, Imaging, 
+Automated Feeding, {"\n"} and Phytoplankton Culture 
+for Sustainable Capiz Shell Farming.
             </motion.p>
           </div>
           
@@ -598,7 +602,7 @@ const WaterMonitoring = () => {
             {/* Save PDF Button */}
             <motion.button
               onClick={handleSavePDF}
-              className="bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold py-2 px-6 rounded-lg transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-cyan-500/25"
+              className="bg-gradient-to-r text-nowrap  from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold py-2 px-6 rounded-lg transition-all duration-200 flex items-center gap-2 shadow-lg hover:shadow-cyan-500/25"
               whileHover={{ 
                 scale: 1.05,
                 boxShadow: "0 10px 25px rgba(6, 182, 212, 0.3)"
@@ -614,7 +618,7 @@ const WaterMonitoring = () => {
               >
                 📄
               </motion.span>
-              Generate Report
+              View Report
             </motion.button>
 
           
@@ -923,8 +927,8 @@ const WaterMonitoring = () => {
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">TDS (mg/L)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Temp (°C)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Turbidity (NTU)</th>
-                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Cistern (%)</th>
-                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Tank (%)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Cistern (cm)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Tank (cm)</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import logo from '../../assets/basud_logo.png';
+import hatchLogo from '../../assets/hatch.png';
 import { onValue, ref, remove } from 'firebase/database';
 import { database } from '../../../firebase';
 import jsPDF from 'jspdf';
@@ -20,6 +21,7 @@ const WaterMonitoring = () => {
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [confirmationText, setConfirmationText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isLoadingScreen, setIsLoadingScreen] = useState(true);
   const dropdownRef = useRef(null);
   const filterDropdownRef = useRef(null);
 
@@ -29,6 +31,15 @@ const WaterMonitoring = () => {
     { value: '30min', label: 'Last 30 Minutes', interval: 30 * 60 * 1000 },
     { value: '1hour', label: 'Last 1 Hour', interval: 60 * 60 * 1000 }
   ];
+
+  // Loading screen timer
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsLoadingScreen(false);
+    }, 3000); // 3 seconds
+
+    return () => clearTimeout(timer);
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -464,12 +475,103 @@ const WaterMonitoring = () => {
 
 
   return (
-    <motion.div 
-      className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 p-6"
-      initial="hidden"
-      animate="visible"
-      variants={containerVariants}
-    >
+    <>
+      {/* Loading Screen */}
+      <AnimatePresence>
+        {isLoadingScreen && (
+          <motion.div
+            className="fixed inset-0 bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 flex items-center justify-center z-50"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <div className="text-center">
+              <motion.div
+                className="mb-8"
+                initial={{ scale: 0, rotate: -180 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ duration: 1, ease: "easeOut" }}
+              >
+                <img 
+                  src={hatchLogo} 
+                  alt="Hatch IQ Logo" 
+                  className="w-32 h-32 mx-auto"
+                />
+              </motion.div>
+              
+              <motion.h1 
+                className="text-4xl font-bold bg-gradient-to-r from-cyan-400 to-blue-400 bg-clip-text text-transparent mb-4"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: 0.3 }}
+              >
+                Team Hatch IQ
+              </motion.h1>
+              
+              <motion.p 
+                className="text-slate-300 text-lg mb-8"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.5 }}
+              >
+                Solar-Powered Smart Aquaculture System
+              </motion.p>
+              
+              <motion.div
+                className="flex items-center justify-center gap-2"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.7 }}
+              >
+                <motion.div
+                  className="w-3 h-3 bg-cyan-400 rounded-full"
+                  animate={{ 
+                    scale: [1, 1.2, 1],
+                    opacity: [0.5, 1, 0.5]
+                  }}
+                  transition={{ 
+                    duration: 1.5,
+                    repeat: Infinity,
+                    delay: 0
+                  }}
+                ></motion.div>
+                <motion.div
+                  className="w-3 h-3 bg-cyan-400 rounded-full"
+                  animate={{ 
+                    scale: [1, 1.2, 1],
+                    opacity: [0.5, 1, 0.5]
+                  }}
+                  transition={{ 
+                    duration: 1.5,
+                    repeat: Infinity,
+                    delay: 0.2
+                  }}
+                ></motion.div>
+                <motion.div
+                  className="w-3 h-3 bg-cyan-400 rounded-full"
+                  animate={{ 
+                    scale: [1, 1.2, 1],
+                    opacity: [0.5, 1, 0.5]
+                  }}
+                  transition={{ 
+                    duration: 1.5,
+                    repeat: Infinity,
+                    delay: 0.4
+                  }}
+                ></motion.div>
+              </motion.div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content */}
+      <motion.div 
+        className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-900 to-slate-900 p-6"
+        initial="hidden"
+        animate="visible"
+        variants={containerVariants}
+      >
       {/* Animated background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <motion.div 
@@ -537,11 +639,20 @@ const WaterMonitoring = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, ease: "easeOut", delay: 0.6 }}
             >
-             Solar-Powered Smart Aquaculture System 
+              Solar-Powered Smart Aquaculture System 
 with Real-time Water Monitoring, Imaging, 
 Automated Feeding, {"\n"} and Phytoplankton Culture 
 for Sustainable Capiz Shell Farming.
             </motion.p>
+            <motion.div 
+              className="mt-4 flex items-center gap-2"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: "easeOut", delay: 0.8 }}
+            >
+              <span className="text-slate-400 text-sm">Developed by</span>
+              <span className="text-cyan-400 font-semibold text-sm">Team Hatch IQ</span>
+            </motion.div>
           </div>
           
           <motion.div 
@@ -1167,7 +1278,8 @@ for Sustainable Capiz Shell Farming.
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+      </motion.div>
+    </>
   );
 };
 

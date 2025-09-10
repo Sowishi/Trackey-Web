@@ -474,26 +474,10 @@ const WaterMonitoring = () => {
               >
                 📄
               </motion.span>
-              Save PDF
+              Generate Report
             </motion.button>
 
-            {/* Back to Projects Button */}
-            <Link
-              to="/"
-              className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 font-semibold py-2 px-4 rounded-lg transition-all duration-200 flex items-center gap-2"
-            >
-              <motion.span
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 1.2 }}
-                className="flex items-center gap-2"
-              >
-                <span>←</span>
-                Back to Projects
-              </motion.span>
-            </Link>
+          
 
             </motion.div>
           </motion.div>

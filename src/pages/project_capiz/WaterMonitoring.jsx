@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import logo from '../../assets/basud_logo.png';
-import { onValue, ref } from 'firebase/database';
+import { onValue, ref, remove } from 'firebase/database';
 import { database } from '../../../firebase';
 
 const WaterMonitoring = () => {
@@ -15,6 +15,9 @@ const WaterMonitoring = () => {
   const [filteredData, setFilteredData] = useState([]);
   const [timeFilter, setTimeFilter] = useState('1min');
   const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
+  const [isResetModalOpen, setIsResetModalOpen] = useState(false);
+  const [confirmationText, setConfirmationText] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const dropdownRef = useRef(null);
   const filterDropdownRef = useRef(null);
 
@@ -189,6 +192,44 @@ const WaterMonitoring = () => {
 
   const closePdfModal = () => {
     setIsPdfModalOpen(false);
+  };
+
+  const openResetModal = () => {
+    setIsResetModalOpen(true);
+    setConfirmationText('');
+  };
+
+  const closeResetModal = () => {
+    setIsResetModalOpen(false);
+    setConfirmationText('');
+    setIsDeleting(false);
+  };
+
+  const handleResetData = async () => {
+    if (confirmationText !== 'DELETE DATA') {
+      return;
+    }
+
+    setIsDeleting(true);
+    try {
+      const dataRef = ref(database, '/Capiz/pushed_data');
+      await remove(dataRef);
+      
+      // Clear local state
+      setAllData([]);
+      setFilteredData([]);
+      setLatestData(null);
+      
+      // Close modal after successful deletion
+      setTimeout(() => {
+        closeResetModal();
+      }, 1000);
+    } catch (error) {
+      console.error('Error deleting data:', error);
+      alert('Error deleting data. Please try again.');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   // Filter data based on selected time interval
@@ -737,6 +778,16 @@ const WaterMonitoring = () => {
                   </div>
 
                   <motion.button
+                    onClick={openResetModal}
+                    className="bg-red-600/50 hover:bg-red-500/50 text-red-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <span>🗑️</span>
+                    Reset Data
+                  </motion.button>
+
+                  <motion.button
                     onClick={closePdfModal}
                     className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
                     whileHover={{ scale: 1.05 }}
@@ -880,6 +931,124 @@ const WaterMonitoring = () => {
                     </div>
                   </motion.div>
                 </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Reset Data Confirmation Modal */}
+      <AnimatePresence>
+        {isResetModalOpen && (
+          <motion.div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <motion.div
+              className="bg-slate-900/95 backdrop-blur-sm border border-red-500/50 rounded-2xl w-full max-w-md"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {/* Modal Header */}
+              <div className="p-6 border-b border-red-500/30">
+                <div className="flex items-center gap-3">
+                  <motion.div 
+                    className="w-12 h-12 bg-gradient-to-r from-red-500 to-red-600 rounded-xl flex items-center justify-center text-2xl"
+                    animate={{ 
+                      scale: [1, 1.1, 1],
+                      rotate: [0, 5, -5, 0]
+                    }}
+                    transition={{ 
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: "easeInOut"
+                    }}
+                  >
+                    ⚠️
+                  </motion.div>
+                  <div>
+                    <h2 className="text-2xl font-bold text-red-400">Reset All Data</h2>
+                    <p className="text-slate-400">This action cannot be undone!</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-6">
+                <div className="space-y-4">
+                  <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4">
+                    <p className="text-red-200 text-sm">
+                      <strong>Warning:</strong> This will permanently delete all water monitoring data from the database. 
+                      This action cannot be undone and will affect all users.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-slate-300 text-sm font-medium mb-2">
+                      Type <span className="text-red-400 font-bold">DELETE DATA</span> to confirm:
+                    </label>
+                    <motion.input
+                      type="text"
+                      value={confirmationText}
+                      onChange={(e) => setConfirmationText(e.target.value)}
+                      className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-lg text-slate-200 placeholder-slate-400 focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 transition-all duration-200"
+                      placeholder="Type DELETE DATA here..."
+                      autoFocus
+                      disabled={isDeleting}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2 text-sm text-slate-400">
+                    <span className={`w-2 h-2 rounded-full ${confirmationText === 'DELETE DATA' ? 'bg-green-500' : 'bg-slate-600'}`}></span>
+                    {confirmationText === 'DELETE DATA' ? 'Confirmation text matches' : 'Type exactly "DELETE DATA" to enable deletion'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end gap-3 p-6 border-t border-slate-600/30">
+                <motion.button
+                  onClick={closeResetModal}
+                  className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  disabled={isDeleting}
+                >
+                  Cancel
+                </motion.button>
+                
+                <motion.button
+                  onClick={handleResetData}
+                  disabled={confirmationText !== 'DELETE DATA' || isDeleting}
+                  className={`px-6 py-2 rounded-lg transition-all duration-200 flex items-center gap-2 font-semibold ${
+                    confirmationText === 'DELETE DATA' && !isDeleting
+                      ? 'bg-red-600 hover:bg-red-500 text-white'
+                      : 'bg-slate-600 text-slate-400 cursor-not-allowed'
+                  }`}
+                  whileHover={confirmationText === 'DELETE DATA' && !isDeleting ? { scale: 1.05 } : {}}
+                  whileTap={confirmationText === 'DELETE DATA' && !isDeleting ? { scale: 0.95 } : {}}
+                >
+                  {isDeleting ? (
+                    <>
+                      <motion.div
+                        className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                      ></motion.div>
+                      Deleting...
+                    </>
+                  ) : (
+                    <>
+                      <span>🗑️</span>
+                      Delete All Data
+                    </>
+                  )}
+                </motion.button>
               </div>
             </motion.div>
           </motion.div>

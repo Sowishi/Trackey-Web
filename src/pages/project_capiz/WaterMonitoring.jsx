@@ -12,13 +12,27 @@ const WaterMonitoring = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isPdfModalOpen, setIsPdfModalOpen] = useState(false);
   const [allData, setAllData] = useState([]);
+  const [filteredData, setFilteredData] = useState([]);
+  const [timeFilter, setTimeFilter] = useState('1min');
+  const [isFilterDropdownOpen, setIsFilterDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
+  const filterDropdownRef = useRef(null);
+
+  // Filter options
+  const timeFilterOptions = [
+    { value: '1min', label: 'Last 1 Minute', interval: 1 * 60 * 1000 },
+    { value: '30min', label: 'Last 30 Minutes', interval: 30 * 60 * 1000 },
+    { value: '1hour', label: 'Last 1 Hour', interval: 60 * 60 * 1000 }
+  ];
 
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsDropdownOpen(false);
+      }
+      if (filterDropdownRef.current && !filterDropdownRef.current.contains(event.target)) {
+        setIsFilterDropdownOpen(false);
       }
     };
 
@@ -177,6 +191,25 @@ const WaterMonitoring = () => {
     setIsPdfModalOpen(false);
   };
 
+  // Filter data based on selected time interval
+  const filterDataByTime = (data, filterValue) => {
+    if (!data || data.length === 0) return [];
+    
+    const selectedFilter = timeFilterOptions.find(option => option.value === filterValue);
+    if (!selectedFilter) return data;
+    
+    const now = Date.now();
+    const cutoffTime = now - selectedFilter.interval;
+    
+    return data.filter(entry => entry.timestamp >= cutoffTime);
+  };
+
+  // Update filtered data when allData or timeFilter changes
+  useEffect(() => {
+    const filtered = filterDataByTime(allData, timeFilter);
+    setFilteredData(filtered);
+  }, [allData, timeFilter]);
+
   // Animation variants
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -267,9 +300,12 @@ const WaterMonitoring = () => {
     });
   }, []);
 
-  // Timer for minute updates in PDF modal
+  // Timer for updates in PDF modal based on selected filter
   useEffect(() => {
     if (isPdfModalOpen) {
+      const selectedFilter = timeFilterOptions.find(option => option.value === timeFilter);
+      const refreshInterval = selectedFilter ? Math.min(selectedFilter.interval, 60000) : 60000; // Max 1 minute
+      
       const interval = setInterval(() => {
         const dataRef = ref(database, '/Capiz/pushed_data');
         onValue(dataRef, (snapshot) => {
@@ -279,11 +315,11 @@ const WaterMonitoring = () => {
             setAllData(dataArray);
           }
         });
-      }, 60000); // Update every minute
+      }, refreshInterval);
 
       return () => clearInterval(interval);
     }
-  }, [isPdfModalOpen]);
+  }, [isPdfModalOpen, timeFilter]);
 
 
   return (
@@ -661,10 +697,61 @@ const WaterMonitoring = () => {
                   </motion.div>
                   <div>
                     <h2 className="text-2xl font-bold text-cyan-400">Water Monitoring Data</h2>
-                    <p className="text-slate-400">Real-time data table - Updates every minute</p>
+                    <p className="text-slate-400">
+                      Real-time data table - Filtered by {timeFilterOptions.find(t => t.value === timeFilter)?.label.toLowerCase()}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
+                  {/* Time Filter Dropdown */}
+                  <div className="relative" ref={filterDropdownRef}>
+                    <motion.button
+                      onClick={() => setIsFilterDropdownOpen(!isFilterDropdownOpen)}
+                      className="bg-slate-700/50 backdrop-blur-sm border border-slate-600 text-slate-200 px-4 py-2 rounded-lg hover:bg-slate-600/50 transition-all duration-200 flex items-center gap-2 min-w-[180px]"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <span className="text-cyan-400">⏱️</span>
+                      {timeFilterOptions.find(t => t.value === timeFilter)?.label}
+                      <motion.span 
+                        className="ml-auto"
+                        animate={{ rotate: isFilterDropdownOpen ? 180 : 0 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        ▼
+                      </motion.span>
+                    </motion.button>
+                    
+                    <AnimatePresence>
+                      {isFilterDropdownOpen && (
+                        <motion.div 
+                          className="absolute top-full left-0 mt-2 w-full bg-slate-800/90 backdrop-blur-sm border border-slate-600 rounded-lg shadow-xl z-50"
+                          variants={dropdownVariants}
+                          initial="hidden"
+                          animate="visible"
+                          exit="exit"
+                        >
+                          {timeFilterOptions.map((option, index) => (
+                            <motion.button
+                              key={option.value}
+                              onClick={() => {
+                                setTimeFilter(option.value);
+                                setIsFilterDropdownOpen(false);
+                              }}
+                              className="w-full text-left px-4 py-2 text-slate-200 hover:bg-slate-700/50 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg"
+                              initial={{ opacity: 0, x: -20 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: index * 0.05 }}
+                              whileHover={{ x: 5 }}
+                            >
+                              {option.label}
+                            </motion.button>
+                          ))}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
                   <motion.button
                     onClick={closePdfModal}
                     className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
@@ -697,7 +784,7 @@ const WaterMonitoring = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {allData.length === 0 ? (
+                        {filteredData.length === 0 ? (
                           <tr>
                             <td colSpan="10" className="px-4 py-8 text-center text-slate-400">
                               <motion.div
@@ -706,17 +793,26 @@ const WaterMonitoring = () => {
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.2 }}
                               >
-                                <motion.div
-                                  className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
-                                  animate={{ rotate: 360 }}
-                                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                                ></motion.div>
-                                Loading data...
+                                {allData.length === 0 ? (
+                                  <>
+                                    <motion.div
+                                      className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
+                                      animate={{ rotate: 360 }}
+                                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                    ></motion.div>
+                                    Loading data...
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className="text-2xl">📊</span>
+                                    No data in selected time range
+                                  </>
+                                )}
                               </motion.div>
                             </td>
                           </tr>
                         ) : (
-                          allData.map((entry, index) => (
+                          filteredData.map((entry, index) => (
                             <motion.tr
                               key={entry.timestamp || index}
                               className={`border-b border-slate-600/30 hover:bg-slate-700/20 transition-colors duration-200 ${
@@ -772,28 +868,30 @@ const WaterMonitoring = () => {
                   >
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                       <div>
-                        <p className="text-slate-400 text-sm">Total Records</p>
-                        <p className="text-cyan-400 text-xl font-bold">{allData.length}</p>
+                        <p className="text-slate-400 text-sm">Filtered Records</p>
+                        <p className="text-cyan-400 text-xl font-bold">{filteredData.length}</p>
                       </div>
                       <div>
                         <p className="text-slate-400 text-sm">Latest Update</p>
                         <p className="text-green-400 text-sm font-semibold">
-                          {allData.length > 0 && allData[0].timestamp 
-                            ? new Date(allData[0].timestamp).toLocaleTimeString() 
+                          {filteredData.length > 0 && filteredData[0].timestamp 
+                            ? new Date(filteredData[0].timestamp).toLocaleTimeString() 
                             : 'N/A'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-slate-400 text-sm">Data Range</p>
+                        <p className="text-slate-400 text-sm">Time Filter</p>
                         <p className="text-blue-400 text-sm font-semibold">
-                          {allData.length > 1 
-                            ? `${Math.round((allData[0].timestamp - allData[allData.length - 1].timestamp) / (1000 * 60 * 60))} hours`
-                            : 'N/A'}
+                          {timeFilterOptions.find(t => t.value === timeFilter)?.label || 'N/A'}
                         </p>
                       </div>
                       <div>
                         <p className="text-slate-400 text-sm">Auto Refresh</p>
-                        <p className="text-yellow-400 text-sm font-semibold">Every 1 min</p>
+                        <p className="text-yellow-400 text-sm font-semibold">
+                          {timeFilter === '1min' ? 'Every 1 min' : 
+                           timeFilter === '30min' ? 'Every 30 min' : 
+                           'Every 1 hour'}
+                        </p>
                       </div>
                     </div>
                   </motion.div>

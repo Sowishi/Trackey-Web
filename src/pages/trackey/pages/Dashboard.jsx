@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import KeysTracking from '../components/KeysTracking'
+import UsersManagement from '../components/UsersManagement'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('keys-tracking')
@@ -18,6 +19,10 @@ const Dashboard = () => {
       case 'keys-tracking':
         return (
           <KeysTracking />
+        )
+      case 'users-management':
+        return (
+          <UsersManagement />
         )
       case 'analytics':
         return (

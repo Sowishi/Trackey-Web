@@ -1,9 +1,9 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Projects from './pages/Projects'
 import { WaterMonitoring } from './pages/project_capiz'
-import Login from './trackey/pages/Login'
-import Dashboard from './trackey/pages/Dashboard'
-import ProtectedRoute from './trackey/components/ProtectedRoute'
+import Login from './pages/trackey/pages/Login'
+import Dashboard from './pages/trackey/pages/Dashboard'
+import ProtectedRoute from './pages/trackey/components/ProtectedRoute'
 import './App.css'
 
 function App() {

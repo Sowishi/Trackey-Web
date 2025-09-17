@@ -1,9 +1,13 @@
 import { useState, useEffect } from 'react'
+import { database } from '../../../../firebase'
+import { ref, push, set, remove, onValue, off } from 'firebase/database'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
   const [showModal, setShowModal] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -11,6 +15,9 @@ const UsersManagement = () => {
     gender: '',
     password: ''
   })
+
+  // Firebase database reference
+  const usersRef = ref(database, 'trackey/users')
 
   const positions = [
     'Prof 1',
@@ -39,18 +46,41 @@ const UsersManagement = () => {
 
   const genders = ['Male', 'Female', 'Other']
 
-  // Load users from localStorage on component mount
+  // Load users from Firebase on component mount
   useEffect(() => {
-    const savedUsers = localStorage.getItem('trackey_users')
-    if (savedUsers) {
-      setUsers(JSON.parse(savedUsers))
+    setLoading(true)
+    setError(null)
+    
+    const unsubscribe = onValue(usersRef, (snapshot) => {
+      try {
+        const data = snapshot.val()
+        if (data) {
+          // Convert Firebase object to array with keys
+          const usersArray = Object.keys(data).map(key => ({
+            id: key,
+            ...data[key]
+          }))
+          setUsers(usersArray)
+        } else {
+          setUsers([])
+        }
+        setLoading(false)
+      } catch (err) {
+        console.error('Error loading users:', err)
+        setError('Failed to load users')
+        setLoading(false)
+      }
+    }, (error) => {
+      console.error('Firebase error:', error)
+      setError('Failed to connect to database')
+      setLoading(false)
+    })
+
+    // Cleanup subscription on unmount
+    return () => {
+      off(usersRef, 'value', unsubscribe)
     }
   }, [])
-
-  // Save users to localStorage whenever users state changes
-  useEffect(() => {
-    localStorage.setItem('trackey_users', JSON.stringify(users))
-  }, [users])
 
   const handleInputChange = (e) => {
     const { name, value } = e.target
@@ -60,26 +90,29 @@ const UsersManagement = () => {
     }))
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    setLoading(true)
+    setError(null)
     
-    if (editingUser) {
-      // Update existing user
-      setUsers(prev => prev.map(user => 
-        user.id === editingUser.id 
-          ? { ...formData, id: editingUser.id }
-          : user
-      ))
-    } else {
-      // Add new user
-      const newUser = {
-        ...formData,
-        id: Date.now().toString()
+    try {
+      if (editingUser) {
+        // Update existing user
+        const userRef = ref(database, `trackey/users/${editingUser.id}`)
+        await set(userRef, formData)
+      } else {
+        // Add new user
+        const newUserRef = push(usersRef)
+        await set(newUserRef, formData)
       }
-      setUsers(prev => [...prev, newUser])
+      
+      resetForm()
+    } catch (err) {
+      console.error('Error saving user:', err)
+      setError('Failed to save user')
+    } finally {
+      setLoading(false)
     }
-    
-    resetForm()
   }
 
   const handleEdit = (user) => {
@@ -94,9 +127,19 @@ const UsersManagement = () => {
     setShowModal(true)
   }
 
-  const handleDelete = (userId) => {
+  const handleDelete = async (userId) => {
     if (window.confirm('Are you sure you want to delete this user?')) {
-      setUsers(prev => prev.filter(user => user.id !== userId))
+      setLoading(true)
+      setError(null)
+      
+      try {
+        const userRef = ref(database, `trackey/users/${userId}`)
+        await remove(userRef)
+      } catch (err) {
+        console.error('Error deleting user:', err)
+        setError('Failed to delete user')
+        setLoading(false)
+      }
     }
   }
 
@@ -127,7 +170,8 @@ const UsersManagement = () => {
         </div>
         <button
           onClick={handleAddNew}
-          className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2"
+          disabled={loading}
+          className="bg-red-500 hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center space-x-2"
         >
           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -135,6 +179,25 @@ const UsersManagement = () => {
           <span>Add New User</span>
         </button>
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+          <div className="flex">
+            <div className="flex-shrink-0">
+              <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              </svg>
+            </div>
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">Error</h3>
+              <div className="mt-2 text-sm text-red-700">
+                <p>{error}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -187,7 +250,17 @@ const UsersManagement = () => {
           <h3 className="text-lg font-semibold text-gray-900">All Users</h3>
         </div>
         
-        {users.length === 0 ? (
+        {loading ? (
+          <div className="p-8 text-center">
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-8 h-8 text-gray-400 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">Loading users...</h3>
+            <p className="text-gray-600">Please wait while we fetch the data.</p>
+          </div>
+        ) : users.length === 0 ? (
           <div className="p-8 text-center">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -243,13 +316,15 @@ const UsersManagement = () => {
                       <div className="flex space-x-2">
                         <button
                           onClick={() => handleEdit(user)}
-                          className="text-indigo-600 hover:text-indigo-900"
+                          disabled={loading}
+                          className="text-indigo-600 hover:text-indigo-900 disabled:text-gray-400 disabled:cursor-not-allowed"
                         >
                           Edit
                         </button>
                         <button
                           onClick={() => handleDelete(user.id)}
-                          className="text-red-600 hover:text-red-900"
+                          disabled={loading}
+                          className="text-red-600 hover:text-red-900 disabled:text-gray-400 disabled:cursor-not-allowed"
                         >
                           Delete
                         </button>
@@ -355,9 +430,15 @@ const UsersManagement = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 rounded-lg transition-colors"
+                  disabled={loading}
+                  className="px-4 py-2 text-sm font-medium text-white bg-red-500 hover:bg-red-600 disabled:bg-gray-400 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center space-x-2"
                 >
-                  {editingUser ? 'Update User' : 'Add User'}
+                  {loading && (
+                    <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                  )}
+                  <span>{editingUser ? 'Update User' : 'Add User'}</span>
                 </button>
               </div>
             </form>

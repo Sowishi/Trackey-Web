@@ -33,14 +33,14 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 via-yellow-50 to-purple-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center">
-          <div className="w-20 h-20 bg-white rounded-3xl flex items-center justify-center shadow-2xl border-4 border-gradient-to-r from-red-500 to-yellow-500">
+          <div className="w-20 h-20 bg-red-500 rounded-2xl flex items-center justify-center shadow-lg">
             <img src={trackeyLogo} alt="Trackey Logo" className="w-12 h-12 object-contain" />
           </div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold bg-gradient-to-r from-red-600 via-yellow-500 to-purple-600 bg-clip-text text-transparent">
+        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
           Welcome to Trackey
         </h2>
         <p className="mt-2 text-center text-sm text-gray-600">
@@ -49,7 +49,7 @@ const Login = () => {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white/80 backdrop-blur-sm py-10 px-6 shadow-2xl sm:rounded-3xl sm:px-10 border border-white/20">
+        <div className="bg-white py-10 px-6 shadow-xl sm:rounded-2xl sm:px-10">
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="username" className="block text-sm font-semibold text-gray-700 mb-2">
@@ -136,7 +136,7 @@ const Login = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-white bg-gradient-to-r from-red-500 via-yellow-500 to-purple-600 hover:from-red-600 hover:via-yellow-600 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-lg hover:shadow-xl"
+                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-lg text-white bg-red-500 hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg"
               >
                 {isLoading ? (
                   <div className="flex items-center">

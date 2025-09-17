@@ -116,10 +116,10 @@ const KeysTracking = () => {
 
       {/* Mini Browser Window */}
       {showMiniBrowser && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-2xl w-[90vw] h-[85vh] max-w-6xl flex flex-col border border-gray-200">
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
+          <div className="bg-white shadow-2xl w-full h-full flex flex-col border border-gray-200">
             {/* Browser Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50 rounded-t-lg">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
               <div className="flex items-center space-x-3">
                 <div className="flex space-x-2">
                   <div className="w-3 h-3 bg-red-500 rounded-full"></div>
@@ -140,7 +140,7 @@ const KeysTracking = () => {
                     </svg>
                   </button>
                   <button
-                    onClick={() => window.open('https://en.aika168.com/Monitor.aspx', '_blank')}
+                    onClick={() => window.open('https://www.powerfix.ph', '_blank')}
                     className="p-1 hover:bg-gray-200 rounded"
                     title="Open in new tab"
                   >
@@ -192,7 +192,7 @@ const KeysTracking = () => {
                     <p className="text-gray-600 mb-4">The location service is currently unavailable or blocked.</p>
                     <div className="space-x-4">
                       <a 
-                        href="https://en.aika168.com/Monitor.aspx" 
+                        href="https://www.powerfix.ph" 
                         target="_blank" 
                         rel="noopener noreferrer"
                         className="inline-flex items-center px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
@@ -230,7 +230,7 @@ const KeysTracking = () => {
                   </div>
                   
                   <iframe
-                    src="https://en.aika168.com/Monitor.aspx"
+                    src="https://www.powerfix.ph"
                     width="100%"
                     height="100%"
                     style={{ border: 0, marginTop: '32px' }}

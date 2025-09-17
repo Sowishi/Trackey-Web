@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import KeysTracking from '../components/KeysTracking'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('keys-tracking')
@@ -16,107 +17,7 @@ const Dashboard = () => {
     switch (activeTab) {
       case 'keys-tracking':
         return (
-          <div className="space-y-8">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900">Keys Tracking</h2>
-                <p className="text-gray-600 mt-1">Monitor and manage your key inventory</p>
-              </div>
-              <div className="flex items-center space-x-3">
-                <div className="bg-red-500 px-4 py-2 rounded-lg shadow-md">
-                  <span className="text-sm font-medium text-white">Live</span>
-                </div>
-              </div>
-            </div>
-            
-            {/* Keys Grid - 6 columns by 2 rows */}
-            <div className="grid grid-cols-6 gap-4">
-              {Array.from({ length: 12 }, (_, index) => {
-                const keyNumber = index + 1;
-                const isAvailable = Math.random() > 0.3; // Random availability for demo
-                const keyColors = [
-                  'bg-red-500',
-                  'bg-yellow-500', 
-                  'bg-purple-500',
-                  'bg-orange-500'
-                ];
-                const colorClass = keyColors[index % keyColors.length];
-                
-                return (
-                  <div
-                    key={keyNumber}
-                    className={`${colorClass} p-6 rounded-xl text-white shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-1 cursor-pointer`}
-                  >
-                    <div className="text-center">
-                      <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-3">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                        </svg>
-                      </div>
-                      <h3 className="text-lg font-bold">Key {keyNumber}</h3>
-                      <div className="mt-2">
-                        <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                          isAvailable 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          <div className={`w-2 h-2 rounded-full mr-1 ${
-                            isAvailable ? 'bg-green-400' : 'bg-red-400'
-                          }`}></div>
-                          {isAvailable ? 'Available' : 'In Use'}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
-                <div className="flex items-center">
-                  <div className="w-12 h-12 bg-green-100 rounded-xl flex items-center justify-center">
-                    <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Available Keys</p>
-                    <p className="text-2xl font-bold text-gray-900">8</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
-                <div className="flex items-center">
-                  <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
-                    <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">In Use</p>
-                    <p className="text-2xl font-bold text-gray-900">4</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
-                <div className="flex items-center">
-                  <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
-                    <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                    </svg>
-                  </div>
-                  <div className="ml-4">
-                    <p className="text-sm font-medium text-gray-600">Total Keys</p>
-                    <p className="text-2xl font-bold text-gray-900">12</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <KeysTracking />
         )
       case 'analytics':
         return (

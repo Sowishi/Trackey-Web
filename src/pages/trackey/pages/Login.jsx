@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import Lottie from 'lottie-react'
 import trackeyLogo from '../../../assets/trackey_logo.png'
+import welcomeAnimation from '../../../assets/welcome.json'
 
 const Login = () => {
   const [credentials, setCredentials] = useState({ username: '', password: '' })
@@ -33,23 +35,61 @@ const Login = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center">
-          <div className="w-20 h-20 bg-red-500 rounded-2xl flex items-center justify-center shadow-lg">
-            <img src={trackeyLogo} alt="Trackey Logo" className="w-12 h-12 object-contain" />
-          </div>
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* Left Side - Lottie Animation */}
+      <div className="w-3/4 bg-gradient-to-br from-red-50 via-yellow-50 to-purple-50 flex flex-col justify-center items-center relative overflow-hidden">
+        {/* Background decorative elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-red-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-yellow-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
+          <div className="absolute top-40 left-1/2 w-80 h-80 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-pulse"></div>
         </div>
-        <h2 className="mt-6 text-center text-3xl font-bold text-gray-900">
-          Welcome to Trackey
-        </h2>
-        <p className="mt-2 text-center text-sm text-gray-600">
-          Sign in to access your dashboard
-        </p>
+        
+        <div className="relative z-10 text-center">
+          <div className="flex justify-center items-center space-x-4 mb-8">
+            <div className="w-20 h-20 bg-red-500 rounded-2xl flex items-center justify-center shadow-lg">
+              <img src={trackeyLogo} alt="Trackey Logo" className="w-12 h-12 object-contain" />
+            </div>
+          </div>
+          
+          <div className="w-80 h-80 mx-auto mb-8">
+            <Lottie 
+              animationData={welcomeAnimation}
+              loop={true}
+              autoplay={true}
+              style={{ width: '100%', height: '100%' }}
+            />
+          </div>
+          
+          <h2 className="text-4xl font-bold text-gray-900 mb-4">
+            Welcome to Trackey
+          </h2>
+          <p className="text-lg text-gray-600 max-w-md">
+            Your comprehensive key management solution for modern organizations
+          </p>
+        </div>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-10 px-6 shadow-xl sm:rounded-2xl sm:px-10">
+      {/* Right Side - Login Form */}
+      <div className="w-2/4 bg-red-500 flex flex-col justify-center items-center px-12 relative overflow-hidden">
+        {/* Background decorative elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-red-300 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-red-400 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+          <div className="absolute top-40 left-1/2 w-80 h-80 bg-red-600 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse"></div>
+        </div>
+        
+        <div className="w-full max-w-md relative z-10">
+          <div className="text-center mb-8">
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Sign In
+            </h3>
+            <p className="text-red-100">
+              Access your dashboard
+            </p>
+          </div>
+          
+          <div className="bg-white/95 backdrop-blur-sm py-10 px-8 shadow-2xl rounded-2xl border border-white/20">
           <form className="space-y-6" onSubmit={handleSubmit}>
             <div>
               <label htmlFor="username" className="block text-sm font-semibold text-gray-700 mb-2">
@@ -157,6 +197,7 @@ const Login = () => {
               </button>
             </div>
           </form>
+          </div>
         </div>
       </div>
     </div>

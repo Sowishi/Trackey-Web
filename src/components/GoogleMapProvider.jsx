@@ -1,6 +1,6 @@
 import { GoogleMapProvider } from '@react-google-maps/api'
 
-const GOOGLE_MAPS_API_KEY = 'AIzaSyALajdlf59znSkH_KP-iryomT2rpZD-zvY'
+const GOOGLE_MAPS_API_KEY = 'AIzaSyBVpDS6YLRJZFcvR2LEaaJs9yTQ97E0dfg'
 
 const GoogleMapProviderWrapper = ({ children }) => {
   return (

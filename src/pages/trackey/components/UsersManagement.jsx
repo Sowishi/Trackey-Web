@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { database } from '../../../../firebase'
 import { ref, push, set, remove, onValue, off, update, get } from 'firebase/database'
+import Lottie from 'lottie-react'
+import rfidAnimation from '../../../assets/rfid.json'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
@@ -19,6 +21,7 @@ const UsersManagement = () => {
   const [rfidEnrollMode, setRfidEnrollMode] = useState(false)
   const [rfidLoading, setRfidLoading] = useState(false)
   const [capturedRfid, setCapturedRfid] = useState(null)
+  const [showRfidModal, setShowRfidModal] = useState(false)
 
   // Firebase database references
   const usersRef = ref(database, 'trackey/users')
@@ -97,6 +100,7 @@ const UsersManagement = () => {
       if (data && data.is_enroll === true && data.val && data.val !== '') {
         setCapturedRfid(data.val)
         setRfidLoading(false)
+        setShowRfidModal(false)
         
         // Update form data with captured RFID
         setFormData(prev => ({
@@ -123,6 +127,7 @@ const UsersManagement = () => {
     setRfidEnrollMode(true)
     setRfidLoading(true)
     setCapturedRfid(null)
+    setShowRfidModal(true)
     
     try {
       // Set is_enroll to true to start listening for RFID
@@ -135,6 +140,7 @@ const UsersManagement = () => {
       setError('Failed to start RFID enrollment')
       setRfidEnrollMode(false)
       setRfidLoading(false)
+      setShowRfidModal(false)
     }
   }
 
@@ -142,6 +148,7 @@ const UsersManagement = () => {
     setRfidEnrollMode(false)
     setRfidLoading(false)
     setCapturedRfid(null)
+    setShowRfidModal(false)
   }
 
   const handleSubmit = async (e) => {
@@ -241,6 +248,7 @@ const UsersManagement = () => {
     setRfidEnrollMode(false)
     setRfidLoading(false)
     setCapturedRfid(null)
+    setShowRfidModal(false)
   }
 
   const handleAddNew = () => {
@@ -681,6 +689,49 @@ const UsersManagement = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* RFID Lottie Modal */}
+      {showRfidModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-[60] p-4">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+            <div className="p-8 text-center">
+              <div className="w-64 h-64 mx-auto mb-6">
+                <Lottie
+                  animationData={rfidAnimation}
+                  loop={true}
+                  autoplay={true}
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </div>
+              
+              <h3 className="text-2xl font-bold text-gray-900 mb-2">
+                Tap Your RFID Card
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Please place your RFID card near the reader to register it
+              </p>
+              
+              <div className="flex items-center justify-center space-x-3 mb-6">
+                <div className="animate-pulse flex space-x-1">
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                </div>
+                <span className="text-sm text-blue-600 font-medium">
+                  Waiting for RFID...
+                </span>
+              </div>
+              
+              <button
+                onClick={handleRfidCancel}
+                className="px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl"
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </div>
       )}

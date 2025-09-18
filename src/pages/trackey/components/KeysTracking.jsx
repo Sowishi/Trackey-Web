@@ -52,29 +52,25 @@ const KeysTracking = () => {
         <div className="grid grid-cols-6 gap-4">
           {Array.from({ length: 12 }, (_, index) => {
             const keyNumber = index + 1;
-            const keyColors = [
-              'bg-red-500',
-              'bg-yellow-500', 
-              'bg-purple-500',
-              'bg-orange-500'
-            ];
-            const colorClass = keyColors[index % keyColors.length];
             
             return (
               <div
                 key={keyNumber}
-                className={`${colorClass} p-6 rounded-xl text-white shadow-md hover:shadow-lg transition-all duration-200 transform hover:-translate-y-1`}
+                className="bg-gradient-to-br from-white to-gray-50 border-2 border-red-200 p-6 rounded-2xl text-gray-800 shadow-lg hover:shadow-2xl hover:border-red-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1 relative overflow-hidden group"
               >
-                <div className="text-center">
-                  <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center mx-auto mb-3">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {/* Decorative background pattern */}
+                <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-red-100 to-transparent rounded-full -translate-y-10 translate-x-10 opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
+                <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-yellow-100 to-transparent rounded-full translate-y-8 -translate-x-8 opacity-20 group-hover:opacity-40 transition-opacity duration-300"></div>
+                <div className="text-center relative z-10">
+                  <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110">
+                    <svg className="w-8 h-8 text-red-600 group-hover:text-red-700 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-bold mb-3">Key {keyNumber}</h3>
+                  <h3 className="text-xl font-bold mb-4 text-gray-800 group-hover:text-gray-900 transition-colors duration-300">Key {keyNumber}</h3>
                   <button
                     onClick={() => handleViewLocation(keyNumber)}
-                    className="bg-white/20 hover:bg-white/30 text-white text-sm font-medium px-4 py-2 rounded-lg transition-all duration-200"
+                    className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105"
                   >
                     View Location
                   </button>

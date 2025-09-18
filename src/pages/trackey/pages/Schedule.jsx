@@ -23,7 +23,7 @@ const Schedule = () => {
       sunday: false
     },
     startTime: '08:00',
-    endTime: '17:00'
+    endTime: '09:00'
   })
   const [saving, setSaving] = useState(false)
   const [usersCleanup, setUsersCleanup] = useState(null)
@@ -207,7 +207,7 @@ const Schedule = () => {
           sunday: false
         },
         startTime: '08:00',
-        endTime: '17:00'
+        endTime: '09:00'
       });
       // Fetch users when opening popup
       const cleanup = fetchUsers();
@@ -234,6 +234,17 @@ const Schedule = () => {
           [value]: !prev.days[value]
         }
       }));
+    } else if (field === 'startTime') {
+      // When start time changes, automatically set end time to one hour later
+      const [hours] = value.split(':').map(Number);
+      const endHours = (hours + 1) % 24;
+      const endTime = `${endHours.toString().padStart(2, '0')}:00`;
+      
+      setScheduleData(prev => ({
+        ...prev,
+        startTime: value,
+        endTime: endTime
+      }));
     } else {
       setScheduleData(prev => ({
         ...prev,
@@ -254,6 +265,16 @@ const Schedule = () => {
 
     if (selectedDays.length === 0) {
       alert('Please select at least one day');
+      return;
+    }
+
+    // Validate that end time is exactly one hour after start time
+    const [startHours] = scheduleData.startTime.split(':').map(Number);
+    const [endHours] = scheduleData.endTime.split(':').map(Number);
+    const expectedEndHours = (startHours + 1) % 24;
+    
+    if (endHours !== expectedEndHours) {
+      alert('End time must be exactly 1 hour after start time. Please adjust the times.');
       return;
     }
 
@@ -522,26 +543,53 @@ const Schedule = () => {
                  {/* Time Selection */}
                  <div>
                    <label className="block text-sm font-medium text-gray-700 mb-3">
-                     Time Range
+                     Time Range (Military Time - 24 Hour Format)
                    </label>
                    <div className="flex items-center space-x-4">
                      <div className="flex-1">
                        <label className="block text-xs text-gray-500 mb-1">Start Time</label>
-                       <input
-                         type="time"
+                       <select
                          value={scheduleData.startTime}
                          onChange={(e) => handleScheduleChange('startTime', e.target.value)}
                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       />
+                       >
+                         {Array.from({ length: 24 }, (_, i) => {
+                           const hour = i.toString().padStart(2, '0');
+                           return (
+                             <option key={hour} value={`${hour}:00`}>
+                               {hour}:00
+                             </option>
+                           );
+                         })}
+                       </select>
+                       <div className="text-xs text-gray-400 mt-1">
+                         End time automatically set to 1 hour later
+                       </div>
                      </div>
                      <div className="flex-1">
                        <label className="block text-xs text-gray-500 mb-1">End Time</label>
-                       <input
-                         type="time"
+                       <select
                          value={scheduleData.endTime}
                          onChange={(e) => handleScheduleChange('endTime', e.target.value)}
                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       />
+                       >
+                         {Array.from({ length: 24 }, (_, i) => {
+                           const hour = i.toString().padStart(2, '0');
+                           return (
+                             <option key={hour} value={`${hour}:00`}>
+                               {hour}:00
+                             </option>
+                           );
+                         })}
+                       </select>
+                       <div className="text-xs text-gray-400 mt-1">
+                         Duration: 1 hour
+                       </div>
+                     </div>
+                   </div>
+                   <div className="mt-2 p-3 bg-blue-50 rounded-lg">
+                     <div className="text-sm text-blue-800">
+                       <strong>Selected Time:</strong> {scheduleData.startTime} - {scheduleData.endTime}
                      </div>
                    </div>
                  </div>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { database } from '../../../../firebase'
-import { ref, push, set, remove, onValue, off, update } from 'firebase/database'
+import { ref, push, set, remove, onValue, off, update, get } from 'firebase/database'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
@@ -168,13 +168,16 @@ const UsersManagement = () => {
         
         // Add RFID to rfidList if provided
         if (formData.rfid) {
-          const rfidEntryRef = push(rfidListRef)
-          await set(rfidEntryRef, {
-            rfid: formData.rfid,
-            userId: newUserRef.key,
-            userName: formData.name,
-            timestamp: new Date().toISOString()
-          })
+          // Get current rfidList to determine next index
+          const snapshot = await get(rfidListRef)
+          const data = snapshot.val()
+          const currentLength = data ? Object.keys(data).length : 0
+          const nextIndex = currentLength
+          
+          // Add RFID value at the next index
+          const updates = {}
+          updates[`${nextIndex}`] = formData.rfid
+          await update(rfidListRef, updates)
         }
       }
       
@@ -370,6 +373,7 @@ const UsersManagement = () => {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gender</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">RFID</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
@@ -397,6 +401,17 @@ const UsersManagement = () => {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{user.gender}</td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {user.rfid ? (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 font-mono">
+                          {user.rfid}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-500">
+                          No RFID
+                        </span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                       <div className="flex space-x-2">
                         <button

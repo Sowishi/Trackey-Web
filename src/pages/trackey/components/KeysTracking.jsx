@@ -15,6 +15,8 @@ const KeysTracking = () => {
   const [locationLoading, setLocationLoading] = useState(false)
   const [locationError, setLocationError] = useState(null)
   const [refreshInterval, setRefreshInterval] = useState(null)
+  const [countdown, setCountdown] = useState(0)
+  const [countdownInterval, setCountdownInterval] = useState(null)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
@@ -84,6 +86,30 @@ const KeysTracking = () => {
     }
   }, [])
 
+  // Function to start countdown timer
+  const startCountdown = () => {
+    setCountdown(5);
+    const countdownTimer = setInterval(() => {
+      setCountdown(prev => {
+        if (prev <= 1) {
+          clearInterval(countdownTimer);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    setCountdownInterval(countdownTimer);
+  };
+
+  // Function to stop countdown timer
+  const stopCountdown = () => {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      setCountdownInterval(null);
+    }
+    setCountdown(0);
+  };
+
   // Function to fetch device location
   const fetchDeviceLocation = async (deviceId, showLoading = true) => {
     if (!deviceId || deviceId === 0 || deviceId === null) {
@@ -143,11 +169,12 @@ const KeysTracking = () => {
     setSelectedKey(keyNumber);
     setDeviceLocation(null);
 
-    // Clear any existing refresh interval
+    // Clear any existing intervals
     if (refreshInterval) {
       clearInterval(refreshInterval);
       setRefreshInterval(null);
     }
+    stopCountdown();
 
     // Fetch initial location
     const locationData = await fetchDeviceLocation(deviceId, true);
@@ -156,6 +183,9 @@ const KeysTracking = () => {
     if (!locationData || !locationData.latitude || !locationData.longitude) {
       setLocationLoading(true);
     }
+
+    // Start countdown timer
+    startCountdown();
 
     // Set up auto-refresh every 5 seconds
     const interval = setInterval(async () => {
@@ -167,6 +197,9 @@ const KeysTracking = () => {
       } else {
         setLocationLoading(false);
       }
+
+      // Restart countdown after refresh
+      startCountdown();
     }, 5000);
 
     setRefreshInterval(interval);
@@ -179,20 +212,26 @@ const KeysTracking = () => {
       setRefreshInterval(null);
     }
     
+    // Stop countdown timer
+    stopCountdown();
+    
     setSelectedKey(null);
     setDeviceLocation(null);
     setLocationError(null);
     setLocationLoading(false);
   }
 
-  // Cleanup interval on component unmount
+  // Cleanup intervals on component unmount
   useEffect(() => {
     return () => {
       if (refreshInterval) {
         clearInterval(refreshInterval);
       }
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+      }
     };
-  }, [refreshInterval]);
+  }, [refreshInterval, countdownInterval]);
 
    
 
@@ -352,6 +391,18 @@ const KeysTracking = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+
+          {/* Auto Refresh Countdown */}
+          {countdown > 0 && (
+            <div className="absolute top-4 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-3 py-2 shadow-lg transition-all duration-200">
+              <div className="flex items-center space-x-2">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-sm font-medium">
+                  Auto Refresh in {countdown}s
+                </span>
+              </div>
+            </div>
+          )}
           
             {/* Map Container */}
             <div className="w-full h-full">

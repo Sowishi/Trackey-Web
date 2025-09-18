@@ -5,7 +5,7 @@ import trackeyLogo from '../../../assets/trackey_logo.png'
 import welcomeAnimation from '../../../assets/welcome.json'
 
 const Login = () => {
-  const [credentials, setCredentials] = useState({ username: '', password: '' })
+  const [credentials, setCredentials] = useState({ username: 'admin', password: 'admin' })
   const [isLoading, setIsLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const navigate = useNavigate()
@@ -16,12 +16,12 @@ const Login = () => {
     
     // Simulate login process
     setTimeout(() => {
-      // Simple authentication - in real app, validate against backend
-      if (credentials.username && credentials.password) {
+      // Hardcoded authentication
+      if (credentials.username === 'admin' && credentials.password === 'admin') {
         localStorage.setItem('isAuthenticated', 'true')
         navigate('/trackey/dashboard')
       } else {
-        alert('Please enter both username and password')
+        alert('Invalid username or password. Use admin/admin')
       }
       setIsLoading(false)
     }, 1000)

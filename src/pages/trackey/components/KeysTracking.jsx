@@ -393,12 +393,12 @@ const KeysTracking = () => {
           </button>
 
           {/* Key Information */}
-          <div className="absolute top-20 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-4 py-3 shadow-lg transition-all duration-200">
+          <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10 bg-red-500 hover:bg-red-600 text-white rounded-lg px-6 py-4 shadow-lg transition-all duration-200">
             <div className="text-center">
-              <div className="text-lg font-bold text-gray-900 mb-1">
+              <div className="text-xl font-bold text-white mb-1">
                 Key {selectedKey}
               </div>
-              <div className="text-sm text-gray-600">
+              <div className="text-sm text-red-100">
                 ID: {keysData[`slot${selectedKey}`] || 'N/A'}
               </div>
             </div>

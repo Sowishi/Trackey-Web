@@ -1,34 +1,37 @@
 import { useState } from 'react'
+import MapComponent from './MapComponent'
 
 const KeysTracking = () => {
   const [selectedKey, setSelectedKey] = useState(null)
   const [showMiniBrowser, setShowMiniBrowser] = useState(false)
-  const [iframeError, setIframeError] = useState(false)
-  const [iframeLoading, setIframeLoading] = useState(true)
+  const [mapError, setMapError] = useState(false)
+  const [mapLoading, setMapLoading] = useState(true)
+
+  // Sample coordinates for different keys
+  const sampleCoordinates = {
+    1: { lat: 11.5564, lng: 122.7294 }, // Roxas City, Capiz
+    2: { lat: 11.5800, lng: 122.7500 }, // Near Roxas City
+    3: { lat: 11.5400, lng: 122.7000 }, // Another location in Capiz
+    4: { lat: 11.5200, lng: 122.6800 }, // Different area
+    5: { lat: 11.5000, lng: 122.6600 }, // Another spot
+    6: { lat: 11.4800, lng: 122.6400 }, // Different location
+    7: { lat: 11.4600, lng: 122.6200 }, // Another area
+    8: { lat: 11.4400, lng: 122.6000 }, // Different spot
+    9: { lat: 11.4200, lng: 122.5800 }, // Another location
+    10: { lat: 11.4000, lng: 122.5600 }, // Different area
+    11: { lat: 11.3800, lng: 122.5400 }, // Another spot
+    12: { lat: 11.3600, lng: 122.5200 }, // Different location
+  }
 
   const handleViewLocation = (keyNumber) => {
     setSelectedKey(keyNumber)
-    setShowMiniBrowser(true)
-    setIframeLoading(true)
-    setIframeError(false)
   }
 
-  const closeMiniBrowser = () => {
-    setShowMiniBrowser(false)
+  const handleCloseMap = () => {
     setSelectedKey(null)
-    setIframeError(false)
-    setIframeLoading(true)
   }
 
-  const handleIframeError = () => {
-    setIframeError(true)
-    setIframeLoading(false)
-  }
-
-  const handleIframeLoad = () => {
-    setIframeError(false)
-    setIframeLoading(false)
-  }
+   
 
   return (
     <>
@@ -114,139 +117,27 @@ const KeysTracking = () => {
         </div>
       </div>
 
-      {/* Mini Browser Window */}
-      {showMiniBrowser && (
-        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-50">
-          <div className="bg-white shadow-2xl w-full h-full flex flex-col border border-gray-200">
-            {/* Browser Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
-              <div className="flex items-center space-x-3">
-                <div className="flex space-x-2">
-                  <div className="w-3 h-3 bg-red-500 rounded-full"></div>
-                  <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
-                  <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                </div>
-                <div className="flex items-center space-x-2 ml-4">
-                  <button
-                    onClick={() => {
-                      setIframeError(false)
-                      setIframeLoading(true)
-                    }}
-                    className="p-1 hover:bg-gray-200 rounded"
-                    title="Refresh"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => window.open('https://www.powerfix.ph', '_blank')}
-                    className="p-1 hover:bg-gray-200 rounded"
-                    title="Open in new tab"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2">
-                  <span className="text-sm text-gray-600">Key {selectedKey} Location</span>
-                  <div className="flex items-center space-x-1 text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded">
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Use external link for full functionality</span>
-                  </div>
-                </div>
-                <button
-                  onClick={closeMiniBrowser}
-                  className="text-gray-400 hover:text-gray-600 transition-colors p-1 hover:bg-gray-200 rounded"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Browser Content */}
-            <div className="flex-1 overflow-hidden relative">
-              {iframeLoading && !iframeError && (
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-50 z-10">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto mb-4"></div>
-                    <p className="text-gray-600">Loading location...</p>
-                  </div>
-                </div>
-              )}
-              
-              {iframeError ? (
-                <div className="flex flex-col items-center justify-center h-full bg-gray-50">
-                  <div className="text-center">
-                    <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                    </svg>
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Unable to load location</h3>
-                    <p className="text-gray-600 mb-4">The location service is currently unavailable or blocked.</p>
-                    <div className="space-x-4">
-                      <a 
-                        href="https://www.powerfix.ph" 
-                        target="_blank" 
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors"
-                      >
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                        </svg>
-                        Open in New Tab
-                      </a>
-                      <button
-                        onClick={() => {
-                          setIframeError(false)
-                          setIframeLoading(true)
-                        }}
-                        className="inline-flex items-center px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
-                      >
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                        Retry
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="relative w-full h-full">
-                  {/* Notice Banner */}
-                  <div className="absolute top-0 left-0 right-0 z-10 bg-blue-500 text-white p-2 text-center text-sm">
-                    <div className="flex items-center justify-center space-x-2">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                      </svg>
-                      <span>Preview mode - Click "Open in New Tab" for full functionality</span>
-                    </div>
-                  </div>
-                  
-                  <iframe
-                    src="https://www.powerfix.ph"
-                    width="100%"
-                    height="100%"
-                    style={{ border: 0, marginTop: '32px' }}
-                    allowFullScreen
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    title={`Key ${selectedKey} Location`}
-                    className="w-full h-full"
-                    onError={handleIframeError}
-                    onLoad={handleIframeLoad}
-                    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"
-                    allow="camera; microphone; geolocation"
-                  />
-                </div>
-              )}
-            </div>
+      {/* Map Modal */}
+      {selectedKey && (
+        <div className="fixed inset-0 bg-black z-50">
+          {/* Close Button */}
+          <button
+            onClick={handleCloseMap}
+            className="absolute top-4 right-4 z-10 bg-white/90 hover:bg-white text-gray-800 hover:text-gray-900 rounded-full p-2 shadow-lg transition-all duration-200"
+          >
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+          
+          {/* Map Container */}
+          <div className="w-full h-full">
+            <MapComponent
+              latitude={sampleCoordinates[selectedKey].lat}
+              longitude={sampleCoordinates[selectedKey].lng}
+              keyNumber={selectedKey}
+              className="w-full h-full"
+            />
           </div>
         </div>
       )}

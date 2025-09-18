@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { database } from '../../../../firebase'
-import { ref, push, set, remove, onValue, off } from 'firebase/database'
+import { ref, push, set, remove, onValue, off, update } from 'firebase/database'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
@@ -13,11 +13,17 @@ const UsersManagement = () => {
     email: '',
     position: '',
     gender: '',
-    password: ''
+    password: '',
+    rfid: ''
   })
+  const [rfidEnrollMode, setRfidEnrollMode] = useState(false)
+  const [rfidLoading, setRfidLoading] = useState(false)
+  const [capturedRfid, setCapturedRfid] = useState(null)
 
-  // Firebase database reference
+  // Firebase database references
   const usersRef = ref(database, 'trackey/users')
+  const rfidRef = ref(database, 'CNSHS-TRACKEY/RFID')
+  const rfidListRef = ref(database, 'CNSHS-TRACKEY/RFID/rfidList')
 
   const positions = [
     'Prof 1',
@@ -82,6 +88,29 @@ const UsersManagement = () => {
     }
   }, [])
 
+  // RFID enrollment listener
+  useEffect(() => {
+    if (!rfidEnrollMode) return
+
+    const unsubscribe = onValue(rfidRef, (snapshot) => {
+      const data = snapshot.val()
+      if (data && data.is_enroll === true && data.val && data.val !== '') {
+        setCapturedRfid(data.val)
+        setRfidLoading(false)
+        
+        // Update form data with captured RFID
+        setFormData(prev => ({
+          ...prev,
+          rfid: data.val
+        }))
+      }
+    })
+
+    return () => {
+      off(rfidRef, 'value', unsubscribe)
+    }
+  }, [rfidEnrollMode])
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({
@@ -90,10 +119,42 @@ const UsersManagement = () => {
     }))
   }
 
+  const handleRfidEnroll = async () => {
+    setRfidEnrollMode(true)
+    setRfidLoading(true)
+    setCapturedRfid(null)
+    
+    try {
+      // Set is_enroll to true to start listening for RFID
+      await update(rfidRef, {
+        is_enroll: true,
+        val: ''
+      })
+    } catch (err) {
+      console.error('Error starting RFID enrollment:', err)
+      setError('Failed to start RFID enrollment')
+      setRfidEnrollMode(false)
+      setRfidLoading(false)
+    }
+  }
+
+  const handleRfidCancel = () => {
+    setRfidEnrollMode(false)
+    setRfidLoading(false)
+    setCapturedRfid(null)
+  }
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
     setError(null)
+    
+    // Validate RFID is required for new users
+    if (!editingUser && !formData.rfid) {
+      setError('RFID is required for user registration')
+      setLoading(false)
+      return
+    }
     
     try {
       if (editingUser) {
@@ -104,6 +165,25 @@ const UsersManagement = () => {
         // Add new user
         const newUserRef = push(usersRef)
         await set(newUserRef, formData)
+        
+        // Add RFID to rfidList if provided
+        if (formData.rfid) {
+          const rfidEntryRef = push(rfidListRef)
+          await set(rfidEntryRef, {
+            rfid: formData.rfid,
+            userId: newUserRef.key,
+            userName: formData.name,
+            timestamp: new Date().toISOString()
+          })
+        }
+      }
+      
+      // Reset RFID enrollment mode and val
+      if (rfidEnrollMode) {
+        await update(rfidRef, {
+          is_enroll: false,
+          val: ''
+        })
       }
       
       resetForm()
@@ -122,7 +202,8 @@ const UsersManagement = () => {
       email: user.email,
       position: user.position,
       gender: user.gender,
-      password: user.password
+      password: user.password,
+      rfid: user.rfid || ''
     })
     setShowModal(true)
   }
@@ -149,10 +230,14 @@ const UsersManagement = () => {
       email: '',
       position: '',
       gender: '',
-      password: ''
+      password: '',
+      rfid: ''
     })
     setEditingUser(null)
     setShowModal(false)
+    setRfidEnrollMode(false)
+    setRfidLoading(false)
+    setCapturedRfid(null)
   }
 
   const handleAddNew = () => {
@@ -418,6 +503,57 @@ const UsersManagement = () => {
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500"
                   placeholder="Enter password"
                 />
+              </div>
+
+              {/* RFID Field */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  RFID {!editingUser && <span className="text-red-500">*</span>}
+                </label>
+                <div className="flex space-x-2">
+                  <input
+                    type="text"
+                    name="rfid"
+                    value={formData.rfid}
+                    onChange={handleInputChange}
+                    required={!editingUser}
+                    disabled={rfidEnrollMode}
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    placeholder={rfidEnrollMode ? "Tap your RFID card..." : "Enter RFID or use Register RFID button"}
+                  />
+                  {!editingUser && (
+                    <button
+                      type="button"
+                      onClick={rfidEnrollMode ? handleRfidCancel : handleRfidEnroll}
+                      disabled={loading}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                        rfidEnrollMode
+                          ? 'bg-gray-500 hover:bg-gray-600 text-white'
+                          : 'bg-blue-500 hover:bg-blue-600 text-white'
+                      } disabled:bg-gray-400 disabled:cursor-not-allowed`}
+                    >
+                      {rfidEnrollMode ? 'Cancel' : 'Register RFID'}
+                    </button>
+                  )}
+                </div>
+                
+                {/* RFID Loading State */}
+                {rfidEnrollMode && rfidLoading && (
+                  <div className="mt-2 flex items-center space-x-2 text-blue-600">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                    <span className="text-sm">Tap your RFID card...</span>
+                  </div>
+                )}
+                
+                {/* RFID Captured State */}
+                {rfidEnrollMode && capturedRfid && (
+                  <div className="mt-2 flex items-center space-x-2 text-green-600">
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="text-sm">RFID captured: {capturedRfid}</span>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end space-x-3 pt-4">

@@ -1,4 +1,4 @@
-import { GoogleMap, Marker, InfoWindow, useJsApiLoader } from '@react-google-maps/api'
+import { GoogleMap, Marker, InfoWindow, Circle, useJsApiLoader } from '@react-google-maps/api'
 import { useState } from 'react'
 
 const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, speed, status, positionTime, className = "" }) => {
@@ -7,7 +7,7 @@ const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, spe
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: 'AIzaSyALajdlf59znSkH_KP-iryomT2rpZD-zvY',
+    googleMapsApiKey: 'AIzaSyBtlOXvz1Cr11cC4ZhLhXc4U0hQ00D6V50`',
     libraries: ['places']
   })
 
@@ -75,6 +75,19 @@ const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, spe
           title={`Key ${keyNumber} Location`}
           onClick={() => setSelectedMarker(true)}
           animation={window.google?.maps?.Animation?.DROP}
+        />
+        
+        {/* Circle around the marker */}
+        <Circle
+          center={center}
+          radius={20} // 50 meters radius
+          options={{
+            fillColor: '#ef4444',
+            fillOpacity: 0.1,
+            strokeColor: '#ef4444',
+            strokeOpacity: 0.8,
+            strokeWeight: 2
+          }}
         />
         
         {selectedMarker && (

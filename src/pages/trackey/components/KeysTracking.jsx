@@ -392,9 +392,21 @@ const KeysTracking = () => {
             </svg>
           </button>
 
+          {/* Key Information */}
+          <div className="absolute top-4 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-4 py-3 shadow-lg transition-all duration-200">
+            <div className="text-center">
+              <div className="text-lg font-bold text-gray-900 mb-1">
+                Key {selectedKey}
+              </div>
+              <div className="text-sm text-gray-600">
+                ID: {keysData[`slot${selectedKey}`] || 'N/A'}
+              </div>
+            </div>
+          </div>
+
           {/* Auto Refresh Countdown */}
           {countdown > 0 && (
-            <div className="absolute top-4 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-3 py-2 shadow-lg transition-all duration-200">
+            <div className="absolute top-20 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-3 py-2 shadow-lg transition-all duration-200">
               <div className="flex items-center space-x-2">
                 <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
                 <span className="text-sm font-medium">

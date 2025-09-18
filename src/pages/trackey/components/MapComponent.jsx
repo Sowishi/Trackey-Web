@@ -1,7 +1,7 @@
 import { GoogleMap, Marker, InfoWindow, useJsApiLoader } from '@react-google-maps/api'
 import { useState } from 'react'
 
-const MapComponent = ({ latitude, longitude, keyNumber, className = "" }) => {
+const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, speed, status, positionTime, className = "" }) => {
   const [selectedMarker, setSelectedMarker] = useState(null)
   const [mapError, setMapError] = useState(false)
 
@@ -82,14 +82,37 @@ const MapComponent = ({ latitude, longitude, keyNumber, className = "" }) => {
             position={center}
             onCloseClick={() => setSelectedMarker(null)}
           >
-            <div style={{ padding: '10px' }}>
-              <h3 style={{ margin: '0 0 5px 0', color: '#1f2937' }}>
-                Key {keyNumber} Location
+            <div style={{ padding: '15px', minWidth: '250px' }}>
+              <h3 style={{ margin: '0 0 10px 0', color: '#1f2937', fontSize: '16px', fontWeight: 'bold' }}>
+                {deviceName || `Key ${keyNumber}`}
               </h3>
-              <p style={{ margin: '0', color: '#6b7280', fontSize: '14px' }}>
-                Lat: {latitude}<br />
-                Lng: {longitude}
-              </p>
+              <div style={{ margin: '0', color: '#6b7280', fontSize: '14px', lineHeight: '1.5' }}>
+                <p style={{ margin: '0 0 5px 0' }}>
+                  <strong>Coordinates:</strong><br />
+                  Lat: {latitude.toFixed(6)}<br />
+                  Lng: {longitude.toFixed(6)}
+                </p>
+                {speed && (
+                  <p style={{ margin: '5px 0' }}>
+                    <strong>Speed:</strong> {speed} km/h
+                  </p>
+                )}
+                {battery && battery !== '-1' && (
+                  <p style={{ margin: '5px 0' }}>
+                    <strong>Battery:</strong> {battery}%
+                  </p>
+                )}
+                {status && (
+                  <p style={{ margin: '5px 0' }}>
+                    <strong>Status:</strong> {status}
+                  </p>
+                )}
+                {positionTime && (
+                  <p style={{ margin: '5px 0 0 0', fontSize: '12px', color: '#9ca3af' }}>
+                    Last updated: {new Date(positionTime).toLocaleString()}
+                  </p>
+                )}
+              </div>
             </div>
           </InfoWindow>
         )}

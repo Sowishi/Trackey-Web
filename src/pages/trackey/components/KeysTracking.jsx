@@ -11,6 +11,9 @@ const KeysTracking = () => {
   const [keysData, setKeysData] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [deviceLocation, setDeviceLocation] = useState(null)
+  const [locationLoading, setLocationLoading] = useState(false)
+  const [locationError, setLocationError] = useState(null)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
@@ -80,28 +83,55 @@ const KeysTracking = () => {
     }
   }, [])
 
-  // Sample coordinates for different keys
-  const sampleCoordinates = {
-    1: { lat: 11.5564, lng: 122.7294 }, // Roxas City, Capiz
-    2: { lat: 11.5800, lng: 122.7500 }, // Near Roxas City
-    3: { lat: 11.5400, lng: 122.7000 }, // Another location in Capiz
-    4: { lat: 11.5200, lng: 122.6800 }, // Different area
-    5: { lat: 11.5000, lng: 122.6600 }, // Another spot
-    6: { lat: 11.4800, lng: 122.6400 }, // Different location
-    7: { lat: 11.4600, lng: 122.6200 }, // Another area
-    8: { lat: 11.4400, lng: 122.6000 }, // Different spot
-    9: { lat: 11.4200, lng: 122.5800 }, // Another location
-    10: { lat: 11.4000, lng: 122.5600 }, // Different area
-    11: { lat: 11.3800, lng: 122.5400 }, // Another spot
-    12: { lat: 11.3600, lng: 122.5200 }, // Different location
-  }
+  const handleViewLocation = async (keyNumber) => {
+    const slotKey = `slot${keyNumber}`;
+    const deviceId = keysData[slotKey];
+    
+    if (!deviceId || deviceId === 0 || deviceId === null) {
+      return; // Don't proceed if no valid device ID
+    }
 
-  const handleViewLocation = (keyNumber) => {
-    setSelectedKey(keyNumber)
+    setSelectedKey(keyNumber);
+    setLocationLoading(true);
+    setLocationError(null);
+    setDeviceLocation(null);
+
+    try {
+      const response = await fetch(
+        `https://web-production-c3c9d.up.railway.app/get-device-location?id=${deviceId}&password=123456`
+      );
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data = await response.json();
+      
+      if (data.success && data.location) {
+        setDeviceLocation({
+          latitude: parseFloat(data.location.latitude),
+          longitude: parseFloat(data.location.longitude),
+          deviceName: data.location.device_name,
+          battery: data.location.battery,
+          speed: data.location.speed,
+          status: data.location.status,
+          positionTime: data.location.position_time
+        });
+      } else {
+        throw new Error('Invalid response from server');
+      }
+    } catch (err) {
+      console.error('Error fetching device location:', err);
+      setLocationError(err.message);
+    } finally {
+      setLocationLoading(false);
+    }
   }
 
   const handleCloseMap = () => {
-    setSelectedKey(null)
+    setSelectedKey(null);
+    setDeviceLocation(null);
+    setLocationError(null);
   }
 
    
@@ -157,12 +187,12 @@ const KeysTracking = () => {
           ) : (
             // Keys data
             Array.from({ length: 12 }, (_, index) => {
-              const keyNumber = index + 1;
+            const keyNumber = index + 1;
               const slotKey = `slot${keyNumber}`;
               const keyValue = keysData[slotKey] || 0;
               const isDisabled = keyValue === 0 || keyValue === null;
-              
-              return (
+            
+            return (
               <div
                 key={keyNumber}
                 className={`${
@@ -223,7 +253,7 @@ const KeysTracking = () => {
                   </button>
                 </div>
               </div>
-              );
+            );
             })
           )}
         </div>
@@ -263,15 +293,53 @@ const KeysTracking = () => {
             </svg>
           </button>
           
-          {/* Map Container */}
-          <div className="w-full h-full">
-            <MapComponent
-              latitude={sampleCoordinates[selectedKey].lat}
-              longitude={sampleCoordinates[selectedKey].lng}
-              keyNumber={selectedKey}
-              className="w-full h-full"
-            />
-          </div>
+            {/* Map Container */}
+            <div className="w-full h-full">
+              {locationLoading ? (
+                <div className="flex items-center justify-center bg-gray-100 h-full">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto mb-4"></div>
+                    <p className="text-lg font-semibold text-gray-700">Loading Device Location...</p>
+                    <p className="text-sm text-gray-500">Fetching real-time coordinates</p>
+                  </div>
+                </div>
+              ) : locationError ? (
+                <div className="flex items-center justify-center bg-red-50 h-full">
+                  <div className="text-center p-8">
+                    <svg className="w-16 h-16 text-red-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                    </svg>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">Location Unavailable</h3>
+                    <p className="text-gray-600 mb-4">{locationError}</p>
+                    <button
+                      onClick={() => handleViewLocation(selectedKey)}
+                      className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition-colors duration-200"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                </div>
+              ) : deviceLocation ? (
+                <MapComponent
+                  latitude={deviceLocation.latitude}
+                  longitude={deviceLocation.longitude}
+                  keyNumber={selectedKey}
+                  deviceName={deviceLocation.deviceName}
+                  battery={deviceLocation.battery}
+                  speed={deviceLocation.speed}
+                  status={deviceLocation.status}
+                  positionTime={deviceLocation.positionTime}
+                  className="w-full h-full"
+                />
+              ) : (
+                <div className="flex items-center justify-center bg-gray-100 h-full">
+                  <div className="text-center">
+                    <p className="text-lg font-semibold text-gray-700">No Location Data</p>
+                    <p className="text-sm text-gray-500">Unable to load device location</p>
+                  </div>
+                </div>
+              )}
+            </div>
         </div>
       )}
     </>

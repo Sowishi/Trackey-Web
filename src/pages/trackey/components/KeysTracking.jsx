@@ -171,6 +171,12 @@ const KeysTracking = () => {
                     : 'bg-gradient-to-br from-white to-gray-50 border-2 border-red-200 text-gray-800 shadow-lg hover:shadow-2xl hover:border-red-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1'
                 } p-6 rounded-2xl relative overflow-hidden group`}
               >
+                {/* Active status indicator - green circle for active keys */}
+                {!isDisabled && (
+                  <div className="absolute top-3 right-3 w-4 h-4 bg-green-500 rounded-full shadow-lg animate-pulse">
+                    <div className="absolute inset-1 bg-green-400 rounded-full"></div>
+                  </div>
+                )}
                 {/* Decorative background pattern - only show for enabled keys */}
                 {!isDisabled && (
                   <>

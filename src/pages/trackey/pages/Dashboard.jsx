@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
 import KeysTracking from '../components/KeysTracking'
 import UsersManagement from '../components/UsersManagement'
+import EmergencyUnlock from '../components/EmergencyUnlock'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('keys-tracking')
@@ -83,6 +84,10 @@ const Dashboard = () => {
               </div>
             </div>
           </div>
+        )
+      case 'emergency-unlock':
+        return (
+          <EmergencyUnlock />
         )
       default:
         return null

@@ -28,6 +28,14 @@ const Schedule = () => {
   const [saving, setSaving] = useState(false)
   const [usersCleanup, setUsersCleanup] = useState(null)
 
+  // Convert military time to 12-hour format with AM/PM
+  const convertTo12Hour = (militaryTime) => {
+    const [hours] = militaryTime.split(':').map(Number);
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${displayHours}:00 ${period}`;
+  }
+
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
 
@@ -272,11 +280,7 @@ const Schedule = () => {
     const [startHours] = scheduleData.startTime.split(':').map(Number);
     const [endHours] = scheduleData.endTime.split(':').map(Number);
     const expectedEndHours = (startHours + 1) % 24;
-    
-    if (endHours !== expectedEndHours) {
-      alert('End time must be exactly 1 hour after start time. Please adjust the times.');
-      return;
-    }
+   
 
     setSaving(true);
     
@@ -555,9 +559,11 @@ const Schedule = () => {
                        >
                          {Array.from({ length: 24 }, (_, i) => {
                            const hour = i.toString().padStart(2, '0');
+                           const militaryTime = `${hour}:00`;
+                           const displayTime = convertTo12Hour(militaryTime);
                            return (
-                             <option key={hour} value={`${hour}:00`}>
-                               {hour}:00
+                             <option key={hour} value={militaryTime}>
+                               {hour}:00 ({displayTime})
                              </option>
                            );
                          })}
@@ -575,9 +581,11 @@ const Schedule = () => {
                        >
                          {Array.from({ length: 24 }, (_, i) => {
                            const hour = i.toString().padStart(2, '0');
+                           const militaryTime = `${hour}:00`;
+                           const displayTime = convertTo12Hour(militaryTime);
                            return (
-                             <option key={hour} value={`${hour}:00`}>
-                               {hour}:00
+                             <option key={hour} value={militaryTime}>
+                               {hour}:00 ({displayTime})
                              </option>
                            );
                          })}
@@ -589,7 +597,10 @@ const Schedule = () => {
                    </div>
                    <div className="mt-2 p-3 bg-blue-50 rounded-lg">
                      <div className="text-sm text-blue-800">
-                       <strong>Selected Time:</strong> {scheduleData.startTime} - {scheduleData.endTime}
+                       <strong>Selected Time:</strong>                          ({convertTo12Hour(scheduleData.startTime)} - {convertTo12Hour(scheduleData.endTime)})
+
+                       <span className="ml-2 text-xs text-blue-600">
+                       </span>
                      </div>
                    </div>
                  </div>

@@ -160,30 +160,60 @@ const KeysTracking = () => {
               const keyNumber = index + 1;
               const slotKey = `slot${keyNumber}`;
               const keyValue = keysData[slotKey] || 0;
+              const isDisabled = keyValue === 0 || keyValue === null;
               
               return (
               <div
                 key={keyNumber}
-                className="bg-gradient-to-br from-white to-gray-50 border-2 border-red-200 p-6 rounded-2xl text-gray-800 shadow-lg hover:shadow-2xl hover:border-red-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1 relative overflow-hidden group"
+                className={`${
+                  isDisabled 
+                    ? 'bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-gray-300 text-gray-500 cursor-not-allowed' 
+                    : 'bg-gradient-to-br from-white to-gray-50 border-2 border-red-200 text-gray-800 shadow-lg hover:shadow-2xl hover:border-red-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1'
+                } p-6 rounded-2xl relative overflow-hidden group`}
               >
-                {/* Decorative background pattern */}
-                <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-red-100 to-transparent rounded-full -translate-y-10 translate-x-10 opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
-                <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-yellow-100 to-transparent rounded-full translate-y-8 -translate-x-8 opacity-20 group-hover:opacity-40 transition-opacity duration-300"></div>
+                {/* Decorative background pattern - only show for enabled keys */}
+                {!isDisabled && (
+                  <>
+                    <div className="absolute top-0 right-0 w-20 h-20 bg-gradient-to-br from-red-100 to-transparent rounded-full -translate-y-10 translate-x-10 opacity-30 group-hover:opacity-50 transition-opacity duration-300"></div>
+                    <div className="absolute bottom-0 left-0 w-16 h-16 bg-gradient-to-tr from-yellow-100 to-transparent rounded-full translate-y-8 -translate-x-8 opacity-20 group-hover:opacity-40 transition-opacity duration-300"></div>
+                  </>
+                )}
                 <div className="text-center relative z-10">
-                  <div className="w-16 h-16 bg-gradient-to-br from-red-100 to-red-200 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-110">
-                    <svg className="w-8 h-8 text-red-600 group-hover:text-red-700 transition-colors duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4 transition-all duration-300 ${
+                    isDisabled 
+                      ? 'bg-gradient-to-br from-gray-300 to-gray-400 shadow-md' 
+                      : 'bg-gradient-to-br from-red-100 to-red-200 shadow-lg group-hover:shadow-xl group-hover:scale-110'
+                  }`}>
+                    <svg className={`w-8 h-8 transition-colors duration-300 ${
+                      isDisabled 
+                        ? 'text-gray-500' 
+                        : 'text-red-600 group-hover:text-red-700'
+                    }`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
                   </div>
-                  <h3 className="text-xl font-bold mb-2 text-gray-800 group-hover:text-gray-900 transition-colors duration-300">Key {keyNumber}</h3>
-                  <div className="text-sm text-gray-600 mb-4 font-medium">
-                    Value: {keyValue.toLocaleString()}
+                  <h3 className={`text-xl font-bold mb-2 transition-colors duration-300 ${
+                    isDisabled 
+                      ? 'text-gray-500' 
+                      : 'text-gray-800 group-hover:text-gray-900'
+                  }`}>Key {keyNumber}</h3>
+                  <div className={`text-sm mb-4 font-medium ${
+                    isDisabled 
+                      ? 'text-gray-400' 
+                      : 'text-gray-600'
+                  }`}>
+                    {isDisabled ? 'No ID' : `ID: ${keyValue}`}
                   </div>
                   <button
-                    onClick={() => handleViewLocation(keyNumber)}
-                    className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105"
+                    onClick={() => !isDisabled && handleViewLocation(keyNumber)}
+                    disabled={isDisabled}
+                    className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 ${
+                      isDisabled
+                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white shadow-md hover:shadow-lg transform hover:scale-105'
+                    }`}
                   >
-                    View Location
+                    {isDisabled ? 'Disabled' : 'View Location'}
                   </button>
                 </div>
               </div>
@@ -210,22 +240,7 @@ const KeysTracking = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
-            <div className="flex items-center">
-              <div className="w-12 h-12 bg-red-100 rounded-xl flex items-center justify-center">
-                <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Total Value</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {loading ? '...' : Object.values(keysData).reduce((sum, value) => sum + (value || 0), 0).toLocaleString()}
-                </p>
-              </div>
-            </div>
-          </div>
+         
         </div>
       </div>
 

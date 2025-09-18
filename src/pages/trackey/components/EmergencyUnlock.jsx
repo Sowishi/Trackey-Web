@@ -60,10 +60,10 @@ const EmergencyUnlock = () => {
       <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
         <div className="text-center">
           {/* Status Icon */}
-          <div className={`w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center transition-all duration-300 ${
+          <div className={`w-24 h-24 mx-auto mb-6 rounded-full flex items-center justify-center transition-colors duration-300 ${
             isUnlocked 
-              ? 'bg-gradient-to-r from-green-500 to-emerald-600 shadow-lg shadow-green-500/25' 
-              : 'bg-gradient-to-r from-red-500 to-red-600 shadow-lg shadow-red-500/25'
+              ? 'bg-green-500 shadow-lg shadow-green-500/25' 
+              : 'bg-red-500 shadow-lg shadow-red-500/25'
           }`}>
             {isUnlocked ? (
               <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,45 +104,12 @@ const EmergencyUnlock = () => {
             <button
               onClick={handleUnlock}
               disabled={isUpdating}
-              className="px-12 py-4 text-xl font-bold rounded-2xl transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-offset-2 bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/25 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              className="px-12 py-4 text-xl font-bold rounded-2xl transition-colors duration-200 focus:outline-none focus:ring-4 focus:ring-offset-2 bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/25 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isUpdating ? 'UNLOCKING...' : 'EMERGENCY UNLOCK'}
             </button>
           )}
 
-          {/* Confirmation Dialog */}
-          {isConfirming && (
-            <div className="space-y-4">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
-                <div className="flex items-center justify-center mb-4">
-                  <svg className="w-8 h-8 text-yellow-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                  </svg>
-                  <h4 className="text-lg font-semibold text-yellow-800">Confirm Emergency Unlock</h4>
-                </div>
-                <p className="text-yellow-700 text-center">
-                  This action will unlock all system restrictions. Only use in genuine emergency situations.
-                </p>
-              </div>
-              
-              <div className="flex space-x-4 justify-center">
-                <button
-                  onClick={handleCancel}
-                  disabled={isUpdating}
-                  className="px-8 py-3 bg-gray-500 hover:bg-gray-600 text-white font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirm}
-                  disabled={isUpdating}
-                  className="px-8 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isUpdating ? 'UNLOCKING...' : 'Confirm Unlock'}
-                </button>
-              </div>
-            </div>
-          )}
 
           {/* System Already Unlocked Message */}
           {isUnlocked && (
@@ -160,6 +127,46 @@ const EmergencyUnlock = () => {
           )}
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      {isConfirming && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8">
+            <div className="text-center">
+              {/* Warning Icon */}
+              <div className="w-16 h-16 bg-yellow-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+              </div>
+
+              {/* Modal Content */}
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">Confirm Emergency Unlock</h3>
+              <p className="text-gray-600 mb-8 leading-relaxed">
+                This action will unlock all system restrictions. Only use in genuine emergency situations.
+              </p>
+
+              {/* Modal Buttons */}
+              <div className="flex space-x-4">
+                <button
+                  onClick={handleCancel}
+                  disabled={isUpdating}
+                  className="flex-1 px-6 py-3 bg-gray-500 hover:bg-gray-600 text-white font-semibold rounded-xl transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleConfirm}
+                  disabled={isUpdating}
+                  className="flex-1 px-6 py-3 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-xl transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isUpdating ? 'UNLOCKING...' : 'Confirm Unlock'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

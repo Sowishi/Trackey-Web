@@ -8,18 +8,47 @@ const Schedule = () => {
   const [keysData, setKeysData] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [users, setUsers] = useState([])
+  const [usersLoading, setUsersLoading] = useState(false)
+  const [usersError, setUsersError] = useState(null)
   const [scheduleData, setScheduleData] = useState({
-    monday: { start: '08:00', end: '17:00', enabled: true },
-    tuesday: { start: '08:00', end: '17:00', enabled: true },
-    wednesday: { start: '08:00', end: '17:00', enabled: true },
-    thursday: { start: '08:00', end: '17:00', enabled: true },
-    friday: { start: '08:00', end: '17:00', enabled: true },
-    saturday: { start: '09:00', end: '15:00', enabled: false },
-    sunday: { start: '09:00', end: '15:00', enabled: false }
+    userId: '',
+    days: {
+      monday: false,
+      tuesday: false,
+      wednesday: false,
+      thursday: false,
+      friday: false,
+      saturday: false,
+      sunday: false
+    },
+    startTime: '08:00',
+    endTime: '17:00'
   })
+  const [saving, setSaving] = useState(false)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
+
+  // Fetch users from API
+  const fetchUsers = async () => {
+    setUsersLoading(true)
+    setUsersError(null)
+    
+    try {
+      const response = await fetch('/trackey/users')
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+      const data = await response.json()
+      setUsers(data)
+    } catch (err) {
+      console.error('Error fetching users:', err)
+      setUsersError(err.message)
+    } finally {
+      setUsersLoading(false)
+    }
+  }
 
   // Listen to real-time changes in Firebase
   useEffect(() => {
@@ -86,7 +115,7 @@ const Schedule = () => {
     }
   }, [])
 
-  const handleKeyClick = (keyNumber) => {
+  const handleKeyClick = async (keyNumber) => {
     const slotKey = `slot${keyNumber}`;
     const keyValue = keysData[slotKey] || 0;
     const isDisabled = keyValue === 0 || keyValue === null;
@@ -94,6 +123,23 @@ const Schedule = () => {
     if (!isDisabled) {
       setSelectedKey(keyNumber);
       setShowSchedulePopup(true);
+      // Reset schedule data for new key
+      setScheduleData({
+        userId: '',
+        days: {
+          monday: false,
+          tuesday: false,
+          wednesday: false,
+          thursday: false,
+          friday: false,
+          saturday: false,
+          sunday: false
+        },
+        startTime: '08:00',
+        endTime: '17:00'
+      });
+      // Fetch users when opening popup
+      await fetchUsers();
     }
   }
 
@@ -102,45 +148,71 @@ const Schedule = () => {
     setSelectedKey(null);
   }
 
-  const handleScheduleChange = (day, field, value) => {
-    setScheduleData(prev => ({
-      ...prev,
-      [day]: {
-        ...prev[day],
+  const handleScheduleChange = (field, value) => {
+    if (field === 'days') {
+      setScheduleData(prev => ({
+        ...prev,
+        days: {
+          ...prev.days,
+          [value]: !prev.days[value]
+        }
+      }));
+    } else {
+      setScheduleData(prev => ({
+        ...prev,
         [field]: value
-      }
-    }));
-  }
-
-  const handleSaveSchedule = () => {
-    // Here you would typically save the schedule to Firebase or your backend
-    console.log('Saving schedule for key', selectedKey, scheduleData);
-    // For now, just close the popup
-    handleCloseSchedule();
-  }
-
-  const getDayStatus = (day) => {
-    const dayData = scheduleData[day];
-    if (!dayData.enabled) return 'disabled';
-    
-    const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
-    const dayMap = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
-    
-    if (currentDay === dayMap[day]) {
-      const currentTime = now.getHours() * 60 + now.getMinutes();
-      const [startHour, startMin] = dayData.start.split(':').map(Number);
-      const [endHour, endMin] = dayData.end.split(':').map(Number);
-      const startTime = startHour * 60 + startMin;
-      const endTime = endHour * 60 + endMin;
-      
-      if (currentTime >= startTime && currentTime <= endTime) {
-        return 'active';
-      }
+      }));
     }
-    
-    return 'inactive';
   }
+
+  const handleSaveSchedule = async () => {
+    if (!scheduleData.userId) {
+      alert('Please select a user');
+      return;
+    }
+
+    const selectedDays = Object.entries(scheduleData.days)
+      .filter(([_, enabled]) => enabled)
+      .map(([day, _]) => day);
+
+    if (selectedDays.length === 0) {
+      alert('Please select at least one day');
+      return;
+    }
+
+    setSaving(true);
+    
+    try {
+      const response = await fetch('/trackey/schedules', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          keyId: selectedKey,
+          userId: scheduleData.userId,
+          days: selectedDays,
+          startTime: scheduleData.startTime,
+          endTime: scheduleData.endTime
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const result = await response.json();
+      console.log('Schedule saved successfully:', result);
+      alert('Schedule saved successfully!');
+      handleCloseSchedule();
+    } catch (err) {
+      console.error('Error saving schedule:', err);
+      alert('Error saving schedule: ' + err.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
 
   return (
     <>
@@ -317,77 +389,106 @@ const Schedule = () => {
               </button>
             </div>
 
-            {/* Schedule Content */}
-            <div className="p-6">
-              <div className="space-y-4">
-                {Object.entries(scheduleData).map(([day, data]) => {
-                  const dayStatus = getDayStatus(day);
-                  return (
-                    <div key={day} className="flex items-center space-x-4 p-4 bg-gray-50 rounded-xl">
-                      <div className="w-24">
-                        <label className="flex items-center space-x-2">
-                          <input
-                            type="checkbox"
-                            checked={data.enabled}
-                            onChange={(e) => handleScheduleChange(day, 'enabled', e.target.checked)}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                          />
-                          <span className="text-sm font-medium text-gray-700 capitalize">{day}</span>
-                        </label>
-                      </div>
-                      
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="time"
-                          value={data.start}
-                          onChange={(e) => handleScheduleChange(day, 'start', e.target.value)}
-                          disabled={!data.enabled}
-                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-400"
-                        />
-                        <span className="text-gray-500">to</span>
-                        <input
-                          type="time"
-                          value={data.end}
-                          onChange={(e) => handleScheduleChange(day, 'end', e.target.value)}
-                          disabled={!data.enabled}
-                          className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 disabled:bg-gray-100 disabled:text-gray-400"
-                        />
-                      </div>
-                      
-                      <div className="flex-1">
-                        <div className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-medium ${
-                          dayStatus === 'active' 
-                            ? 'bg-green-100 text-green-800' 
-                            : dayStatus === 'inactive' 
-                            ? 'bg-gray-100 text-gray-600' 
-                            : 'bg-red-100 text-red-600'
-                        }`}>
-                          {dayStatus === 'active' && 'Currently Active'}
-                          {dayStatus === 'inactive' && 'Scheduled'}
-                          {dayStatus === 'disabled' && 'Disabled'}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+             {/* Schedule Content */}
+             <div className="p-6">
+               <div className="space-y-6">
+                 {/* User Selection */}
+                 <div>
+                   <label className="block text-sm font-medium text-gray-700 mb-2">
+                     Select User *
+                   </label>
+                   {usersLoading ? (
+                     <div className="flex items-center space-x-2">
+                       <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                       <span className="text-sm text-gray-500">Loading users...</span>
+                     </div>
+                   ) : usersError ? (
+                     <div className="text-red-600 text-sm">{usersError}</div>
+                   ) : (
+                     <select
+                       value={scheduleData.userId}
+                       onChange={(e) => handleScheduleChange('userId', e.target.value)}
+                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                     >
+                       <option value="">Select a user</option>
+                       {users.map((user) => (
+                         <option key={user.id} value={user.id}>
+                           {user.name}
+                         </option>
+                       ))}
+                     </select>
+                   )}
+                 </div>
 
-            {/* Footer */}
-            <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200">
-              <button
-                onClick={handleCloseSchedule}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveSchedule}
-                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg"
-              >
-                Save Schedule
-              </button>
-            </div>
+                 {/* Days Selection */}
+                 <div>
+                   <label className="block text-sm font-medium text-gray-700 mb-3">
+                     Select Days *
+                   </label>
+                   <div className="grid grid-cols-2 gap-3">
+                     {Object.entries(scheduleData.days).map(([day, enabled]) => (
+                       <label key={day} className="flex items-center space-x-2 p-3 bg-gray-50 rounded-lg hover:bg-gray-100 cursor-pointer">
+                         <input
+                           type="checkbox"
+                           checked={enabled}
+                           onChange={() => handleScheduleChange('days', day)}
+                           className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                         />
+                         <span className="text-sm font-medium text-gray-700 capitalize">{day}</span>
+                       </label>
+                     ))}
+                   </div>
+                 </div>
+
+                 {/* Time Selection */}
+                 <div>
+                   <label className="block text-sm font-medium text-gray-700 mb-3">
+                     Time Range
+                   </label>
+                   <div className="flex items-center space-x-4">
+                     <div className="flex-1">
+                       <label className="block text-xs text-gray-500 mb-1">Start Time</label>
+                       <input
+                         type="time"
+                         value={scheduleData.startTime}
+                         onChange={(e) => handleScheduleChange('startTime', e.target.value)}
+                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       />
+                     </div>
+                     <div className="flex-1">
+                       <label className="block text-xs text-gray-500 mb-1">End Time</label>
+                       <input
+                         type="time"
+                         value={scheduleData.endTime}
+                         onChange={(e) => handleScheduleChange('endTime', e.target.value)}
+                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                       />
+                     </div>
+                   </div>
+                 </div>
+               </div>
+             </div>
+
+             {/* Footer */}
+             <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200">
+               <button
+                 onClick={handleCloseSchedule}
+                 disabled={saving}
+                 className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+               >
+                 Cancel
+               </button>
+               <button
+                 onClick={handleSaveSchedule}
+                 disabled={saving}
+                 className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+               >
+                 {saving && (
+                   <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                 )}
+                 <span>{saving ? 'Saving...' : 'Save Schedule'}</span>
+               </button>
+             </div>
           </div>
         </div>
       )}

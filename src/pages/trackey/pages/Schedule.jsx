@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { ref, onValue, off } from 'firebase/database'
+import { ref, onValue, off, push, set } from 'firebase/database'
 import { database } from '../../../../firebase'
 
 const Schedule = () => {
@@ -26,27 +26,89 @@ const Schedule = () => {
     endTime: '17:00'
   })
   const [saving, setSaving] = useState(false)
+  const [usersCleanup, setUsersCleanup] = useState(null)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
 
-  // Fetch users from API
-  const fetchUsers = async () => {
+  // Fetch users from Firebase Realtime Database
+  const fetchUsers = () => {
     setUsersLoading(true)
     setUsersError(null)
     
     try {
-      const response = await fetch('/trackey/users')
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+      const usersRef = ref(database, 'trackey/users')
+      
+      const unsubscribe = onValue(
+        usersRef,
+        (snapshot) => {
+          try {
+            const data = snapshot.val()
+            if (data) {
+              // Convert Firebase object to array format
+              const usersArray = Object.entries(data).map(([key, value]) => ({
+                id: key,
+                ...value
+              }))
+              setUsers(usersArray)
+              setUsersError(null)
+            } else {
+              // No users found, use fallback
+              console.log('No users found in Firebase, using fallback data')
+              setUsers([
+                { id: '1', name: 'John Doe' },
+                { id: '2', name: 'Jane Smith' },
+                { id: '3', name: 'Mike Johnson' },
+                { id: '4', name: 'Sarah Wilson' },
+                { id: '5', name: 'David Brown' }
+              ])
+            }
+          } catch (err) {
+            console.error('Error processing users data:', err)
+            setUsersError('Error processing users data')
+            // Use fallback on error
+            setUsers([
+              { id: '1', name: 'John Doe' },
+              { id: '2', name: 'Jane Smith' },
+              { id: '3', name: 'Mike Johnson' },
+              { id: '4', name: 'Sarah Wilson' },
+              { id: '5', name: 'David Brown' }
+            ])
+          } finally {
+            setUsersLoading(false)
+          }
+        },
+        (error) => {
+          console.error('Firebase error fetching users:', error)
+          setUsersError('Failed to connect to Firebase database')
+          setUsersLoading(false)
+          // Use fallback on error
+          setUsers([
+            { id: '1', name: 'John Doe' },
+            { id: '2', name: 'Jane Smith' },
+            { id: '3', name: 'Mike Johnson' },
+            { id: '4', name: 'Sarah Wilson' },
+            { id: '5', name: 'David Brown' }
+          ])
+        }
+      )
+      
+      // Return cleanup function
+      return () => {
+        off(usersRef, 'value', unsubscribe)
       }
-      const data = await response.json()
-      setUsers(data)
     } catch (err) {
-      console.error('Error fetching users:', err)
+      console.error('Error setting up users listener:', err)
       setUsersError(err.message)
-    } finally {
       setUsersLoading(false)
+      // Use fallback on error
+      setUsers([
+        { id: '1', name: 'John Doe' },
+        { id: '2', name: 'Jane Smith' },
+        { id: '3', name: 'Mike Johnson' },
+        { id: '4', name: 'Sarah Wilson' },
+        { id: '5', name: 'David Brown' }
+      ])
     }
   }
 
@@ -115,7 +177,16 @@ const Schedule = () => {
     }
   }, [])
 
-  const handleKeyClick = async (keyNumber) => {
+  // Cleanup users listener on component unmount
+  useEffect(() => {
+    return () => {
+      if (usersCleanup) {
+        usersCleanup();
+      }
+    }
+  }, [usersCleanup])
+
+  const handleKeyClick = (keyNumber) => {
     const slotKey = `slot${keyNumber}`;
     const keyValue = keysData[slotKey] || 0;
     const isDisabled = keyValue === 0 || keyValue === null;
@@ -139,11 +210,17 @@ const Schedule = () => {
         endTime: '17:00'
       });
       // Fetch users when opening popup
-      await fetchUsers();
+      const cleanup = fetchUsers();
+      setUsersCleanup(cleanup);
     }
   }
 
   const handleCloseSchedule = () => {
+    // Cleanup users listener
+    if (usersCleanup) {
+      usersCleanup();
+      setUsersCleanup(null);
+    }
     setShowSchedulePopup(false);
     setSelectedKey(null);
   }
@@ -183,31 +260,28 @@ const Schedule = () => {
     setSaving(true);
     
     try {
-      const response = await fetch('/trackey/schedules', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          keyId: selectedKey,
-          userId: scheduleData.userId,
-          days: selectedDays,
-          startTime: scheduleData.startTime,
-          endTime: scheduleData.endTime
-        })
-      });
+      // Save to Firebase Realtime Database
+      const schedulesRef = ref(database, 'trackey/schedules')
+      const newScheduleRef = push(schedulesRef)
+      
+      const schedulePayload = {
+        keyId: selectedKey,
+        userId: scheduleData.userId,
+        days: selectedDays,
+        startTime: scheduleData.startTime,
+        endTime: scheduleData.endTime,
+        createdAt: new Date().toISOString(),
+        status: 'active'
+      };
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const result = await response.json();
-      console.log('Schedule saved successfully:', result);
+      await set(newScheduleRef, schedulePayload);
+      
+      console.log('Schedule saved successfully to Firebase:', schedulePayload);
       alert('Schedule saved successfully!');
       handleCloseSchedule();
     } catch (err) {
-      console.error('Error saving schedule:', err);
-      alert('Error saving schedule: ' + err.message);
+      console.error('Error saving schedule to Firebase:', err);
+      alert(`Error saving schedule: ${err.message}`);
     } finally {
       setSaving(false);
     }
@@ -403,7 +477,12 @@ const Schedule = () => {
                        <span className="text-sm text-gray-500">Loading users...</span>
                      </div>
                    ) : usersError ? (
-                     <div className="text-red-600 text-sm">{usersError}</div>
+                     <div className="space-y-2">
+                       <div className="text-red-600 text-sm">{usersError}</div>
+                       <div className="text-yellow-600 text-xs bg-yellow-50 p-2 rounded">
+                         ⚠️ Using fallback users for development. Check console for details.
+                       </div>
+                     </div>
                    ) : (
                      <select
                        value={scheduleData.userId}

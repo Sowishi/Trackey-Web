@@ -6,6 +6,7 @@ import UsersManagement from '../components/UsersManagement'
 import EmergencyUnlock from '../components/EmergencyUnlock'
 import ManageRegisteredRFID from '../components/ManageRegisteredRFID'
 import Schedule from './Schedule'
+import About from './About'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('keys-tracking')
@@ -58,6 +59,10 @@ const Dashboard = () => {
       case 'emergency-unlock':
         return (
           <EmergencyUnlock />
+        )
+      case 'about':
+        return (
+          <About />
         )
       default:
         return null

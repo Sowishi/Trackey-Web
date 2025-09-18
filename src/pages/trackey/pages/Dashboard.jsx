@@ -5,6 +5,7 @@ import KeysTracking from '../components/KeysTracking'
 import UsersManagement from '../components/UsersManagement'
 import EmergencyUnlock from '../components/EmergencyUnlock'
 import ManageRegisteredRFID from '../components/ManageRegisteredRFID'
+import Schedule from './Schedule'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('keys-tracking')
@@ -30,25 +31,9 @@ const Dashboard = () => {
         return (
           <ManageRegisteredRFID />
         )
-      case 'schedules':
+      case 'schedule':
         return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900">Schedules</h2>
-              <p className="text-gray-600 mt-1">Manage key access schedules and time-based controls</p>
-            </div>
-            <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">Schedule Management</h3>
-                <p className="text-gray-600">Create and manage key access schedules and time-based restrictions.</p>
-              </div>
-            </div>
-          </div>
+          <Schedule />
         )
       case 'system-logs':
         return (

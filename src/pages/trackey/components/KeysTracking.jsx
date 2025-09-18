@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { ref, onValue, off } from 'firebase/database'
+import { database } from '../../../../firebase'
 import MapComponent from './MapComponent'
 
 const KeysTracking = () => {
@@ -6,6 +8,77 @@ const KeysTracking = () => {
   const [showMiniBrowser, setShowMiniBrowser] = useState(false)
   const [mapError, setMapError] = useState(false)
   const [mapLoading, setMapLoading] = useState(true)
+  const [keysData, setKeysData] = useState({})
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  // Firebase Realtime Database reference
+  const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
+
+  // Listen to real-time changes in Firebase
+  useEffect(() => {
+    setLoading(true)
+    setError(null)
+
+    const unsubscribe = onValue(
+      keysRef,
+      (snapshot) => {
+        try {
+          const data = snapshot.val()
+          if (data) {
+            setKeysData(data)
+            setError(null)
+          } else {
+            // If no data, set fallback data
+            setKeysData({
+              slot1: 223,
+              slot2: 4234,
+              slot3: 1567,
+              slot4: 890,
+              slot5: 2341,
+              slot6: 678,
+              slot7: 3456,
+              slot8: 1234,
+              slot9: 5678,
+              slot10: 9012,
+              slot11: 3456,
+              slot12: 7890
+            })
+          }
+        } catch (err) {
+          console.error('Error processing Firebase data:', err)
+          setError('Error processing data from Firebase')
+        } finally {
+          setLoading(false)
+        }
+      },
+      (error) => {
+        console.error('Firebase error:', error)
+        setError('Failed to connect to Firebase database')
+        setLoading(false)
+        // Set fallback data on error
+        setKeysData({
+          slot1: 223,
+          slot2: 4234,
+          slot3: 1567,
+          slot4: 890,
+          slot5: 2341,
+          slot6: 678,
+          slot7: 3456,
+          slot8: 1234,
+          slot9: 5678,
+          slot10: 9012,
+          slot11: 3456,
+          slot12: 7890
+        })
+      }
+    )
+
+    // Cleanup listener on component unmount
+    return () => {
+      off(keysRef, 'value', unsubscribe)
+    }
+  }, [])
 
   // Sample coordinates for different keys
   const sampleCoordinates = {
@@ -50,10 +123,45 @@ const KeysTracking = () => {
         
         {/* Keys Grid - 6 columns by 2 rows */}
         <div className="grid grid-cols-6 gap-4">
-          {Array.from({ length: 12 }, (_, index) => {
-            const keyNumber = index + 1;
-            
-            return (
+          {loading ? (
+            // Loading state
+            Array.from({ length: 12 }, (_, index) => (
+              <div
+                key={index + 1}
+                className="bg-gray-100 border-2 border-gray-200 p-6 rounded-2xl animate-pulse"
+              >
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-gray-200 rounded-2xl mx-auto mb-4"></div>
+                  <div className="h-6 bg-gray-200 rounded mb-4"></div>
+                  <div className="h-8 bg-gray-200 rounded"></div>
+                </div>
+              </div>
+            ))
+          ) : error ? (
+            // Error state
+            <div className="col-span-6 bg-red-50 border-2 border-red-200 p-6 rounded-2xl text-center">
+              <div className="text-red-600 mb-2">
+                <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+                <h3 className="text-lg font-semibold">Error Loading Keys</h3>
+                <p className="text-sm text-red-500">{error}</p>
+                <button
+                  onClick={() => window.location.reload()}
+                  className="mt-3 bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm transition-colors duration-200"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          ) : (
+            // Keys data
+            Array.from({ length: 12 }, (_, index) => {
+              const keyNumber = index + 1;
+              const slotKey = `slot${keyNumber}`;
+              const keyValue = keysData[slotKey] || 0;
+              
+              return (
               <div
                 key={keyNumber}
                 className="bg-gradient-to-br from-white to-gray-50 border-2 border-red-200 p-6 rounded-2xl text-gray-800 shadow-lg hover:shadow-2xl hover:border-red-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1 relative overflow-hidden group"
@@ -67,7 +175,10 @@ const KeysTracking = () => {
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
                   </div>
-                  <h3 className="text-xl font-bold mb-4 text-gray-800 group-hover:text-gray-900 transition-colors duration-300">Key {keyNumber}</h3>
+                  <h3 className="text-xl font-bold mb-2 text-gray-800 group-hover:text-gray-900 transition-colors duration-300">Key {keyNumber}</h3>
+                  <div className="text-sm text-gray-600 mb-4 font-medium">
+                    Value: {keyValue.toLocaleString()}
+                  </div>
                   <button
                     onClick={() => handleViewLocation(keyNumber)}
                     className="bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg shadow-md hover:shadow-lg transition-all duration-300 transform hover:scale-105"
@@ -76,8 +187,9 @@ const KeysTracking = () => {
                   </button>
                 </div>
               </div>
-            );
-          })}
+              );
+            })
+          )}
         </div>
 
         {/* Summary Cards */}
@@ -91,7 +203,9 @@ const KeysTracking = () => {
               </div>
               <div className="ml-4">
                 <p className="text-sm font-medium text-gray-600">Total Keys</p>
-                <p className="text-2xl font-bold text-gray-900">12</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {loading ? '...' : Object.keys(keysData).length}
+                </p>
               </div>
             </div>
           </div>
@@ -105,8 +219,10 @@ const KeysTracking = () => {
                 </svg>
               </div>
               <div className="ml-4">
-                <p className="text-sm font-medium text-gray-600">Active Locations</p>
-                <p className="text-2xl font-bold text-gray-900">12</p>
+                <p className="text-sm font-medium text-gray-600">Total Value</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {loading ? '...' : Object.values(keysData).reduce((sum, value) => sum + (value || 0), 0).toLocaleString()}
+                </p>
               </div>
             </div>
           </div>

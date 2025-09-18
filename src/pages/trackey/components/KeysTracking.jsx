@@ -14,6 +14,7 @@ const KeysTracking = () => {
   const [deviceLocation, setDeviceLocation] = useState(null)
   const [locationLoading, setLocationLoading] = useState(false)
   const [locationError, setLocationError] = useState(null)
+  const [refreshInterval, setRefreshInterval] = useState(null)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
@@ -83,18 +84,16 @@ const KeysTracking = () => {
     }
   }, [])
 
-  const handleViewLocation = async (keyNumber) => {
-    const slotKey = `slot${keyNumber}`;
-    const deviceId = keysData[slotKey];
-    
+  // Function to fetch device location
+  const fetchDeviceLocation = async (deviceId, showLoading = true) => {
     if (!deviceId || deviceId === 0 || deviceId === null) {
-      return; // Don't proceed if no valid device ID
+      return null;
     }
 
-    setSelectedKey(keyNumber);
-    setLocationLoading(true);
+    if (showLoading) {
+      setLocationLoading(true);
+    }
     setLocationError(null);
-    setDeviceLocation(null);
 
     try {
       const response = await fetch(
@@ -108,7 +107,7 @@ const KeysTracking = () => {
       const data = await response.json();
       
       if (data.success && data.location) {
-        setDeviceLocation({
+        const locationData = {
           latitude: parseFloat(data.location.latitude),
           longitude: parseFloat(data.location.longitude),
           deviceName: data.location.device_name,
@@ -116,23 +115,84 @@ const KeysTracking = () => {
           speed: data.location.speed,
           status: data.location.status,
           positionTime: data.location.position_time
-        });
+        };
+        setDeviceLocation(locationData);
+        return locationData;
       } else {
         throw new Error('Invalid response from server');
       }
     } catch (err) {
       console.error('Error fetching device location:', err);
       setLocationError(err.message);
+      return null;
     } finally {
-      setLocationLoading(false);
+      if (showLoading) {
+        setLocationLoading(false);
+      }
     }
   }
 
+  const handleViewLocation = async (keyNumber) => {
+    const slotKey = `slot${keyNumber}`;
+    const deviceId = keysData[slotKey];
+    
+    if (!deviceId || deviceId === 0 || deviceId === null) {
+      return; // Don't proceed if no valid device ID
+    }
+
+    setSelectedKey(keyNumber);
+    setDeviceLocation(null);
+
+    // Clear any existing refresh interval
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+      setRefreshInterval(null);
+    }
+
+    // Fetch initial location
+    const locationData = await fetchDeviceLocation(deviceId, true);
+
+    // Only show loading if there's no location data
+    if (!locationData || !locationData.latitude || !locationData.longitude) {
+      setLocationLoading(true);
+    }
+
+    // Set up auto-refresh every 5 seconds
+    const interval = setInterval(async () => {
+      const newLocationData = await fetchDeviceLocation(deviceId, false);
+      
+      // Only show loading if there's no location data
+      if (!newLocationData || !newLocationData.latitude || !newLocationData.longitude) {
+        setLocationLoading(true);
+      } else {
+        setLocationLoading(false);
+      }
+    }, 5000);
+
+    setRefreshInterval(interval);
+  }
+
   const handleCloseMap = () => {
+    // Clear refresh interval when closing map
+    if (refreshInterval) {
+      clearInterval(refreshInterval);
+      setRefreshInterval(null);
+    }
+    
     setSelectedKey(null);
     setDeviceLocation(null);
     setLocationError(null);
+    setLocationLoading(false);
   }
+
+  // Cleanup interval on component unmount
+  useEffect(() => {
+    return () => {
+      if (refreshInterval) {
+        clearInterval(refreshInterval);
+      }
+    };
+  }, [refreshInterval]);
 
    
 
@@ -295,7 +355,7 @@ const KeysTracking = () => {
           
             {/* Map Container */}
             <div className="w-full h-full">
-              {locationLoading ? (
+              {locationLoading && (!deviceLocation || !deviceLocation.latitude || !deviceLocation.longitude) ? (
                 <div className="flex items-center justify-center bg-gray-100 h-full">
                   <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto mb-4"></div>

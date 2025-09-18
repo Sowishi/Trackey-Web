@@ -393,7 +393,7 @@ const KeysTracking = () => {
           </button>
 
           {/* Key Information */}
-          <div className="absolute top-4 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-4 py-3 shadow-lg transition-all duration-200">
+          <div className="absolute top-20 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-4 py-3 shadow-lg transition-all duration-200">
             <div className="text-center">
               <div className="text-lg font-bold text-gray-900 mb-1">
                 Key {selectedKey}

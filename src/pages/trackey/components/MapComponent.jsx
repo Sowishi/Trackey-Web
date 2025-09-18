@@ -7,7 +7,7 @@ const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, spe
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
-    googleMapsApiKey: 'AIzaSyBtlOXvz1Cr11cC4ZhLhXc4U0hQ00D6V50`',
+    googleMapsApiKey: 'AIzaSyBtlOXvz1Cr11cC4ZhLhXc4U0hQ00D6V50',
     libraries: ['places']
   })
 

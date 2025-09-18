@@ -299,10 +299,18 @@ const Schedule = () => {
         status: 'active'
       };
 
+      // Save schedule
       await set(newScheduleRef, schedulePayload);
-      
       console.log('Schedule saved successfully to Firebase:', schedulePayload);
-      alert('Schedule saved successfully!');
+      
+      // Update the key slot with the start time in 1400 format
+      const keySlotRef = ref(database, `CNSHS-TRACKEY/keyslot/${selectedKey}`)
+      const timeIn1400Format = scheduleData.startTime.replace(':', '') // Convert 14:00 to 1400
+      
+      await set(keySlotRef, timeIn1400Format);
+      console.log(`Key slot ${selectedKey} updated with time: ${timeIn1400Format}`);
+      
+      alert(`Schedule saved successfully!\nKey ${selectedKey} slot updated with time: ${timeIn1400Format}`);
       handleCloseSchedule();
     } catch (err) {
       console.error('Error saving schedule to Firebase:', err);

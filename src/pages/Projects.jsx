@@ -12,6 +12,13 @@ const Projects = () => {
 
   const handleProjectClick = (project) => {
     if (project.disabled) return;
+    
+    // If it's trackey, navigate directly without password
+    if (project.id === 'trackey') {
+      navigate(project.path);
+      return;
+    }
+    
     setSelectedProject(project);
     setIsModalOpen(true);
     setPassword('');
@@ -74,6 +81,16 @@ const Projects = () => {
       bgColor: 'bg-green-800/20',
       borderColor: 'border-green-600/30',
       path: 'https://basud-mogwai.web.app/'
+    },
+    {
+      id: 'trackey',
+      title: 'Trackey',
+      description: 'RFID Key Tracking and Management System',
+      icon: '🔑',
+      color: 'from-blue-600 to-blue-800',
+      bgColor: 'bg-blue-800/20',
+      borderColor: 'border-blue-600/30',
+      path: '/trackey'
     },
     // Add more projects here in the future
     {

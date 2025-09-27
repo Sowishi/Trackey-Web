@@ -4,6 +4,7 @@ import { WaterMonitoring } from './pages/project_capiz'
 import Login from './pages/trackey/pages/Login'
 import Dashboard from './pages/trackey/pages/Dashboard'
 import ProtectedRoute from './pages/trackey/components/ProtectedRoute'
+import StruxisLogin from './pages/Struxis/Login'
 import './App.css'
 
 function App() {
@@ -21,6 +22,7 @@ function App() {
             </ProtectedRoute>
           } 
         />
+        <Route path="/Struxis" element={<StruxisLogin />} />
       </Routes>
     </Router>
   )

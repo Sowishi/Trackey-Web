@@ -13,8 +13,8 @@ const Projects = () => {
   const handleProjectClick = (project) => {
     if (project.disabled) return;
     
-    // If it's trackey, navigate directly without password
-    if (project.id === 'trackey') {
+    // If it's trackey or struxis, navigate directly without password
+    if (project.id === 'trackey' || project.id === 'struxis') {
       navigate(project.path);
       return;
     }
@@ -91,6 +91,16 @@ const Projects = () => {
       bgColor: 'bg-blue-800/20',
       borderColor: 'border-blue-600/30',
       path: '/trackey'
+    },
+    {
+      id: 'struxis',
+      title: 'Struxis',
+      description: 'Advanced Structural Analysis and Design Platform',
+      icon: '🏗️',
+      color: 'from-purple-600 to-purple-800',
+      bgColor: 'bg-purple-800/20',
+      borderColor: 'border-purple-600/30',
+      path: '/Struxis'
     },
     // Add more projects here in the future
     {

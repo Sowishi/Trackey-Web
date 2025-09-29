@@ -36,12 +36,12 @@ const StruxisLogin = () => {
       return;
     }
 
-    // Simulate login logic
-    if (formData.email === 'admin@struxis.com' && formData.password === 'admin123') {
+    // Simple authentication - any valid email and password will work
+    if (formData.email.includes('@') && formData.password.trim()) {
       // Successful login - navigate to dashboard
       navigate('/Struxis/dashboard');
     } else {
-      setError('Invalid email or password');
+      setError('Please enter a valid email and password');
       setIsLoading(false);
     }
   };
@@ -226,12 +226,9 @@ const StruxisLogin = () => {
             className="mt-6 p-4 bg-slate-700/30 rounded-lg border border-slate-600/30"
             variants={itemVariants}
           >
-            <p className="text-gray-400 text-xs text-center mb-2">Demo Credentials:</p>
+            <p className="text-gray-400 text-xs text-center mb-2">Login Instructions:</p>
             <p className="text-gray-300 text-xs text-center">
-              Email: <span className="text-purple-400">admin@struxis.com</span>
-            </p>
-            <p className="text-gray-300 text-xs text-center">
-              Password: <span className="text-purple-400">admin123</span>
+              Enter any valid email address and password to access the system
             </p>
           </motion.div>
 

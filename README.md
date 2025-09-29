@@ -23,7 +23,7 @@ src/
 
 ## Features
 
-- 🔐 **Password Protection** - Secure access with default password `default123`
+- 🔐 **Password Protection** - Secure access with any password
 - 📊 **Water Quality Monitoring** - Real-time data display for 7 parameters
 - 📈 **Water Level Tracking** - Container and level monitoring
 - 🎨 **Modern UI** - Technology-themed design with glass morphism
@@ -44,7 +44,7 @@ src/
    ```
 
 3. Access the application:
-   - Default password: `default123`
+   - Enter any password to access projects
    - Navigate to `/project-capiz` for the dashboard
 
 ## Technology Stack
@@ -58,7 +58,7 @@ src/
 ## Authentication Flow
 
 1. **Loading Screen** - 3-second animated loading with BASUD logo
-2. **Login Screen** - Password protection (default: `default123`)
+2. **Login Screen** - Password protection (enter any password)
 3. **Home Page** - Welcome screen with navigation
 4. **Dashboard** - Water monitoring interface at `/project-capiz`
 5. **Logout** - Available on all authenticated pages

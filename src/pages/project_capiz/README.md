@@ -8,11 +8,11 @@ This is the main project folder for the BASUD National High School Water Monitor
 ### Pages
 - **Home.jsx** - Main landing page with navigation to the dashboard
 - **WaterMonitoring.jsx** - Main dashboard displaying water quality and level data
-- **Login.jsx** - Password protection screen (default password: `default123`)
+- **Login.jsx** - Password protection screen (enter any password)
 - **Loading.jsx** - Initial loading screen with BASUD logo and animations
 
 ### Features
-- 🔐 Password protection system
+- 🔐 Simple password protection system
 - 📊 Real-time water quality monitoring
 - 📈 Water level tracking
 - 🎨 Modern technology-themed UI
@@ -44,7 +44,7 @@ import { Home, WaterMonitoring, Login, Loading } from './pages/project_capiz';
 
 ## Authentication Flow
 1. Loading Screen (3 seconds)
-2. Login Screen (password: `default123`)
+2. Login Screen (enter any password)
 3. Home Page
 4. Water Monitoring Dashboard
 5. Logout functionality available on all pages

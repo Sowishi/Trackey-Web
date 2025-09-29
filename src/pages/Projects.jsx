@@ -1,65 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const Projects = () => {
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState(null);
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   const handleProjectClick = (project) => {
     if (project.disabled) return;
     
-    // If it's trackey or struxis, navigate directly without password
-    if (project.id === 'trackey' || project.id === 'struxis') {
-      navigate(project.path);
-      return;
-    }
-    
-    setSelectedProject(project);
-    setIsModalOpen(true);
-    setPassword('');
-    setError('');
-  };
-
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
-    setSelectedProject(null);
-    setPassword('');
-    setError('');
-  };
-
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError('');
-
-    // Simulate loading delay
-    await new Promise(resolve => setTimeout(resolve, 1500));
-
-    // Check password based on project
-    const isCorrectPassword = 
-      (selectedProject.id === 'project-capiz' && password === 'default123') ||
-      (selectedProject.id === 'basud-mogwai' && password === 'mogwai123');
-
-    if (isCorrectPassword) {
-      // Check if it's an external link
-      if (selectedProject.path.startsWith('http')) {
-        // Open external link in new tab
-        window.open(selectedProject.path, '_blank');
-        handleCloseModal();
-      } else {
-        // Navigate to internal project
-        navigate(selectedProject.path);
-      }
+    // Navigate directly to all projects without password
+    if (project.path.startsWith('http')) {
+      // Open external link in new tab
+      window.open(project.path, '_blank');
     } else {
-      setError('Invalid password. Please try again.');
-      setIsLoading(false);
+      // Navigate to internal project
+      navigate(project.path);
     }
   };
+
 
   const projects = [
     {
@@ -214,7 +172,7 @@ const Projects = () => {
              className="text-5xl font-bold bg-gradient-to-r from-slate-200 to-gray-400 bg-clip-text text-transparent mb-4"
              variants={itemVariants}
            >
-             2025 Projects. Engr Xyzel John Oribiana
+             2025 Projects. JHON MICHAEL MOLINA
            </motion.h1>
            <motion.p 
              className="text-xl text-gray-400 max-w-2xl mx-auto"
@@ -309,128 +267,6 @@ const Projects = () => {
          </motion.div>
        </div>
 
-       {/* Password Modal */}
-       <AnimatePresence>
-         {isModalOpen && (
-           <motion.div
-             className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50"
-             initial={{ opacity: 0 }}
-             animate={{ opacity: 1 }}
-             exit={{ opacity: 0 }}
-             onClick={handleCloseModal}
-           >
-             <motion.div
-               className="bg-slate-800/90 backdrop-blur-sm border border-slate-600/50 rounded-2xl p-8 max-w-md w-full shadow-2xl"
-               initial={{ scale: 0.8, opacity: 0 }}
-               animate={{ scale: 1, opacity: 1 }}
-               exit={{ scale: 0.8, opacity: 0 }}
-               onClick={(e) => e.stopPropagation()}
-             >
-               {/* Modal Header */}
-               <div className="text-center mb-8">
-                 <motion.div
-                   className="text-6xl mb-4"
-                   initial={{ scale: 0 }}
-                   animate={{ scale: 1 }}
-                   transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
-                 >
-                   {selectedProject?.icon}
-                 </motion.div>
-                 <motion.h2
-                   className="text-2xl font-bold bg-gradient-to-r from-slate-200 to-gray-400 bg-clip-text text-transparent mb-2"
-                   initial={{ opacity: 0, y: 20 }}
-                   animate={{ opacity: 1, y: 0 }}
-                   transition={{ delay: 0.3 }}
-                 >
-                   {selectedProject?.title}
-                 </motion.h2>
-                 <motion.p
-                   className="text-gray-400 text-sm"
-                   initial={{ opacity: 0, y: 10 }}
-                   animate={{ opacity: 1, y: 0 }}
-                   transition={{ delay: 0.4 }}
-                 >
-                   {selectedProject?.path.startsWith('http') 
-                     ? 'Enter password to open external project' 
-                     : 'Enter password to access this project'
-                   }
-                 </motion.p>
-               </div>
-
-               {/* Password Form */}
-               <motion.form
-                 onSubmit={handlePasswordSubmit}
-                 className="space-y-6"
-                 initial={{ opacity: 0, y: 20 }}
-                 animate={{ opacity: 1, y: 0 }}
-                 transition={{ delay: 0.5 }}
-               >
-                 <div>
-                   <label htmlFor="modal-password" className="block text-sm font-medium text-gray-300 mb-2">
-                     Password
-                   </label>
-                   <motion.input
-                     type="password"
-                     id="modal-password"
-                     value={password}
-                     onChange={(e) => setPassword(e.target.value)}
-                     className="w-full px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-lg text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500 focus:border-transparent transition-all duration-200"
-                     placeholder="Enter project password"
-                     disabled={isLoading}
-                     autoFocus
-                   />
-                   {error && (
-                     <motion.p
-                       className="mt-2 text-red-400 text-sm"
-                       initial={{ opacity: 0, y: -10 }}
-                       animate={{ opacity: 1, y: 0 }}
-                       transition={{ duration: 0.3 }}
-                     >
-                       {error}
-                     </motion.p>
-                   )}
-                 </div>
-
-                 <div className="flex gap-3">
-                   <motion.button
-                     type="button"
-                     onClick={handleCloseModal}
-                     className="flex-1 bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 font-semibold py-3 px-6 rounded-lg transition-all duration-200"
-                     whileHover={{ scale: 1.02 }}
-                     whileTap={{ scale: 0.98 }}
-                     disabled={isLoading}
-                   >
-                     Cancel
-                   </motion.button>
-                   <motion.button
-                     type="submit"
-                     disabled={isLoading}
-                     className="flex-1 bg-gradient-to-r from-slate-600 to-slate-800 hover:from-slate-500 hover:to-slate-700 disabled:from-slate-600 disabled:to-slate-600 text-white font-semibold py-3 px-6 rounded-lg transition-all duration-200 flex items-center justify-center gap-2 shadow-lg hover:shadow-xl disabled:cursor-not-allowed"
-                     whileHover={{ scale: isLoading ? 1 : 1.02 }}
-                     whileTap={{ scale: isLoading ? 1 : 0.98 }}
-                   >
-                     {isLoading ? (
-                       <>
-                         <motion.div
-                           className="w-5 h-5 border-2 border-white border-t-transparent rounded-full"
-                           animate={{ rotate: 360 }}
-                           transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                         />
-                         Verifying...
-                       </>
-                     ) : (
-                       <>
-                         <span>{selectedProject?.path.startsWith('http') ? '🌐' : '🔐'}</span>
-                         {selectedProject?.path.startsWith('http') ? 'Open Project' : 'Access Project'}
-                       </>
-                     )}
-                   </motion.button>
-                 </div>
-               </motion.form>
-             </motion.div>
-           </motion.div>
-         )}
-       </AnimatePresence>
      </div>
    );
  };

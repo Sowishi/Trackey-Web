@@ -60,6 +60,76 @@ const Projects = () => {
       borderColor: 'border-purple-600/30',
       path: '/Struxis'
     },
+    {
+      id: 'sophie-red-hotel',
+      title: 'Sophie Red Hotel',
+      description: 'Hotel Management and Booking System',
+      icon: '🏨',
+      color: 'from-red-600 to-red-800',
+      bgColor: 'bg-red-800/20',
+      borderColor: 'border-red-600/30',
+      path: 'https://sophieredhotel-31a68.web.app/'
+    },
+    {
+      id: 'alien-finder',
+      title: 'Alien Finder',
+      description: 'Space Exploration and Discovery Platform',
+      icon: '👽',
+      color: 'from-indigo-600 to-indigo-800',
+      bgColor: 'bg-indigo-800/20',
+      borderColor: 'border-indigo-600/30',
+      path: 'https://curiosity-2a56a.web.app/'
+    },
+    {
+      id: 'eticket',
+      title: 'Eticket',
+      description: 'Online Ticket Enforcer System',
+      icon: '🎫',
+      color: 'from-orange-600 to-orange-800',
+      bgColor: 'bg-orange-800/20',
+      borderColor: 'border-orange-600/30',
+      path: 'https://etik-3caa6.web.app/'
+    },
+    {
+      id: 'pixel-portfolio',
+      title: 'Pixel Portfolio',
+      description: 'Personal Portfolio and Showcase',
+      icon: '👨‍💻',
+      color: 'from-cyan-600 to-cyan-800',
+      bgColor: 'bg-cyan-800/20',
+      borderColor: 'border-cyan-600/30',
+      path: 'https://pixel-portfolio-10b10.web.app/'
+    },
+    {
+      id: 'supply-equipment',
+      title: 'Supply & Equipment',
+      description: 'Inventory Management and Supply Tracking System',
+      icon: '📦',
+      color: 'from-emerald-600 to-emerald-800',
+      bgColor: 'bg-emerald-800/20',
+      borderColor: 'border-emerald-600/30',
+      path: 'https://supply-and-equipment-8df9f.web.app/'
+    },
+    {
+      id: 'vivid-comics',
+      title: 'Vivid Comics',
+      description: 'Digital Comics and Entertainment Platform',
+      icon: '📚',
+      color: 'from-pink-600 to-pink-800',
+      bgColor: 'bg-pink-800/20',
+      borderColor: 'border-pink-600/30',
+      path: 'https://v1vid-6b45d.web.app/'
+    },
+    {
+      id: 'razon-pos',
+      title: 'Razon by Glenn POS',
+      description: 'Point of Sale System for Razon Restaurant',
+      icon: '🍜',
+      color: 'from-amber-600 to-amber-800',
+      bgColor: 'bg-amber-800/20',
+      borderColor: 'border-amber-600/30',
+      path: 'https://razon-f5c95.web.app/'
+    },
     // Add more projects here in the future
     {
       id: 'coming-soon',

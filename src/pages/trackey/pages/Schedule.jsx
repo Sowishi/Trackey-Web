@@ -12,7 +12,7 @@ const Schedule = () => {
   const [usersLoading, setUsersLoading] = useState(false)
   const [usersError, setUsersError] = useState(null)
   const [scheduleData, setScheduleData] = useState({
-    userId: '',
+    userRfid: '',
     days: {
       monday: false,
       tuesday: false,
@@ -34,6 +34,20 @@ const Schedule = () => {
     const period = hours >= 12 ? 'PM' : 'AM';
     const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
     return `${displayHours}:00 ${period}`;
+  }
+
+  // Convert day names to integers (0=Monday, 1=Tuesday, etc.)
+  const convertDayToInteger = (dayName) => {
+    const dayMap = {
+      'monday': 0,
+      'tuesday': 1,
+      'wednesday': 2,
+      'thursday': 3,
+      'friday': 4,
+      'saturday': 5,
+      'sunday': 6
+    };
+    return dayMap[dayName.toLowerCase()];
   }
 
   // Firebase Realtime Database reference
@@ -64,11 +78,11 @@ const Schedule = () => {
               // No users found, use fallback
               console.log('No users found in Firebase, using fallback data')
               setUsers([
-                { id: '1', name: 'John Doe' },
-                { id: '2', name: 'Jane Smith' },
-                { id: '3', name: 'Mike Johnson' },
-                { id: '4', name: 'Sarah Wilson' },
-                { id: '5', name: 'David Brown' }
+                { id: '1', name: 'John Doe', rfid: '1234567890' },
+                { id: '2', name: 'Jane Smith', rfid: '2345678901' },
+                { id: '3', name: 'Mike Johnson', rfid: '3456789012' },
+                { id: '4', name: 'Sarah Wilson', rfid: '4567890123' },
+                { id: '5', name: 'David Brown', rfid: '5678901234' }
               ])
             }
           } catch (err) {
@@ -76,11 +90,11 @@ const Schedule = () => {
             setUsersError('Error processing users data')
             // Use fallback on error
             setUsers([
-              { id: '1', name: 'John Doe' },
-              { id: '2', name: 'Jane Smith' },
-              { id: '3', name: 'Mike Johnson' },
-              { id: '4', name: 'Sarah Wilson' },
-              { id: '5', name: 'David Brown' }
+              { id: '1', name: 'John Doe', rfid: '1234567890' },
+              { id: '2', name: 'Jane Smith', rfid: '2345678901' },
+              { id: '3', name: 'Mike Johnson', rfid: '3456789012' },
+              { id: '4', name: 'Sarah Wilson', rfid: '4567890123' },
+              { id: '5', name: 'David Brown', rfid: '5678901234' }
             ])
           } finally {
             setUsersLoading(false)
@@ -92,11 +106,11 @@ const Schedule = () => {
           setUsersLoading(false)
           // Use fallback on error
           setUsers([
-            { id: '1', name: 'John Doe' },
-            { id: '2', name: 'Jane Smith' },
-            { id: '3', name: 'Mike Johnson' },
-            { id: '4', name: 'Sarah Wilson' },
-            { id: '5', name: 'David Brown' }
+            { id: '1', name: 'John Doe', rfid: '1234567890' },
+            { id: '2', name: 'Jane Smith', rfid: '2345678901' },
+            { id: '3', name: 'Mike Johnson', rfid: '3456789012' },
+            { id: '4', name: 'Sarah Wilson', rfid: '4567890123' },
+            { id: '5', name: 'David Brown', rfid: '5678901234' }
           ])
         }
       )
@@ -111,11 +125,11 @@ const Schedule = () => {
       setUsersLoading(false)
       // Use fallback on error
       setUsers([
-        { id: '1', name: 'John Doe' },
-        { id: '2', name: 'Jane Smith' },
-        { id: '3', name: 'Mike Johnson' },
-        { id: '4', name: 'Sarah Wilson' },
-        { id: '5', name: 'David Brown' }
+        { id: '1', name: 'John Doe', rfid: '1234567890' },
+        { id: '2', name: 'Jane Smith', rfid: '2345678901' },
+        { id: '3', name: 'Mike Johnson', rfid: '3456789012' },
+        { id: '4', name: 'Sarah Wilson', rfid: '4567890123' },
+        { id: '5', name: 'David Brown', rfid: '5678901234' }
       ])
     }
   }
@@ -204,7 +218,7 @@ const Schedule = () => {
       setShowSchedulePopup(true);
       // Reset schedule data for new key
       setScheduleData({
-        userId: '',
+        userRfid: '',
         days: {
           monday: false,
           tuesday: false,
@@ -262,7 +276,7 @@ const Schedule = () => {
   }
 
   const handleSaveSchedule = async () => {
-    if (!scheduleData.userId) {
+    if (!scheduleData.userRfid) {
       alert('Please select a user');
       return;
     }
@@ -285,22 +299,22 @@ const Schedule = () => {
     setSaving(true);
     
     try {
-      // Save to Firebase Realtime Database
-      const schedulesRef = ref(database, 'trackey/schedules')
-      const newScheduleRef = push(schedulesRef)
+      // Save to Firebase Realtime Database with new path and format using RFID
+      const userScheduleRef = ref(database, `CNSHS-TRACKEY/schedule/${scheduleData.userRfid}`)
       
+      // Convert selected days to integers (0=Monday, 1=Tuesday, etc.)
+      const dayIntegers = selectedDays.map(day => convertDayToInteger(day));
+      
+      // Create schedule data with the specified format: user_rfid : {key,start,end,name_of_day}
       const schedulePayload = {
-        keyId: selectedKey,
-        userId: scheduleData.userId,
-        days: selectedDays,
-        startTime: scheduleData.startTime,
-        endTime: scheduleData.endTime,
-        createdAt: new Date().toISOString(),
-        status: 'active'
+        key: selectedKey,
+        start: scheduleData.startTime,
+        end: scheduleData.endTime,
+        name_of_day: dayIntegers.join(',') // Join multiple day integers with comma
       };
 
-      // Save schedule
-      await set(newScheduleRef, schedulePayload);
+      // Save schedule for this user
+      await set(userScheduleRef, schedulePayload);
       console.log('Schedule saved successfully to Firebase:', schedulePayload);
       
       // Update the key slot with the start time in 1400 format
@@ -518,14 +532,14 @@ const Schedule = () => {
                      </div>
                    ) : (
                      <select
-                       value={scheduleData.userId}
-                       onChange={(e) => handleScheduleChange('userId', e.target.value)}
+                       value={scheduleData.userRfid}
+                       onChange={(e) => handleScheduleChange('userRfid', e.target.value)}
                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                      >
                        <option value="">Select a user</option>
                        {users.map((user) => (
-                         <option key={user.id} value={user.id}>
-                           {user.name}
+                         <option key={user.id} value={user.rfid || user.id}>
+                           {user.name} {user.rfid ? `(RFID: ${user.rfid})` : '(No RFID)'}
                          </option>
                        ))}
                      </select>

@@ -123,7 +123,7 @@ const KeysTracking = () => {
 
     try {
       const response = await fetch(
-        `https://web-production-c3c9d.up.railway.app/get-device-location?id=${deviceId}`
+        `https://web-production-c3c9d.up.railway.app/get-device-location?id=${deviceId}?password=123456`
       );
       
       if (!response.ok) {

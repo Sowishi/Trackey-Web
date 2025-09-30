@@ -72,6 +72,13 @@ const Schedule = () => {
     return dayMap[dayInteger] || 'Unknown';
   }
 
+  // Convert time from integer 1900 format to 19:00 format
+  const formatTimeFromStorage = (timeValue) => {
+    if (!timeValue) return timeValue;
+    const timeString = timeValue.toString().padStart(4, '0'); // Ensure 4 digits
+    return `${timeString.substring(0, 2)}:${timeString.substring(2, 4)}`;
+  }
+
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
 
@@ -426,9 +433,9 @@ const Schedule = () => {
       // Create schedule data with the specified format: user_rfid : {key,start,end,name_of_day}
       const schedulePayload = {
         key: selectedKey,
-        start: scheduleData.startTime,
-        end: scheduleData.endTime,
-        name_of_day: dayIntegers.join(',') // Join multiple day integers with comma
+        start: parseInt(scheduleData.startTime.replace(':', '')), // Convert 19:00 to integer 1900
+        end: parseInt(scheduleData.endTime.replace(':', '')), // Convert 20:00 to integer 2000
+        name_of_day: JSON.stringify(dayIntegers) // Convert array to string format: "[0,2,4]"
       };
 
       // Save schedule for this user
@@ -446,7 +453,7 @@ const Schedule = () => {
       const selectedUser = users.find(u => u.rfid === scheduleData.userRfid || u.id === scheduleData.userRfid);
       const userName = selectedUser ? selectedUser.name : `RFID: ${scheduleData.userRfid}`;
       const dayNames = selectedDays.map(day => day.charAt(0).toUpperCase() + day.slice(1)).join(', ');
-      const timeRange = `${scheduleData.startTime} - ${scheduleData.endTime}`;
+      const timeRange = `${formatTimeFromStorage(schedulePayload.start)} - ${formatTimeFromStorage(schedulePayload.end)}`;
       
       await quickLog.scheduleCreated(selectedKey, userName, dayNames, timeRange, 'Admin');
       
@@ -856,7 +863,7 @@ const Schedule = () => {
                   
                   <div className="grid gap-4">
                     {viewingKeySchedules.map((schedule, index) => {
-                      const dayIntegers = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
+                      const dayIntegers = JSON.parse(schedule.name_of_day); // Parse array string back to array
                       const dayNames = dayIntegers.map(d => convertIntegerToDay(d));
                       
                       return (
@@ -885,10 +892,10 @@ const Schedule = () => {
                                   </div>
                                   <div className="bg-green-50 px-3 py-2 rounded-lg">
                                     <p className="text-sm font-medium text-green-800">
-                                      {schedule.start} - {schedule.end}
+                                      {formatTimeFromStorage(schedule.start)} - {formatTimeFromStorage(schedule.end)}
                                     </p>
                                     <p className="text-xs text-green-600">
-                                      ({convertTo12Hour(schedule.start)} - {convertTo12Hour(schedule.end)})
+                                      ({convertTo12Hour(formatTimeFromStorage(schedule.start))} - {convertTo12Hour(formatTimeFromStorage(schedule.end))})
                                     </p>
                                   </div>
                                 </div>
@@ -994,18 +1001,18 @@ const Schedule = () => {
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Time:</span>
                     <span className="font-medium text-gray-900">
-                      {scheduleToDelete.start} - {scheduleToDelete.end}
+                      {formatTimeFromStorage(scheduleToDelete.start)} - {formatTimeFromStorage(scheduleToDelete.end)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Days:</span>
                     <div className="flex flex-wrap gap-1">
-                      {scheduleToDelete.name_of_day.split(',').map((dayInt, index) => (
+                      {JSON.parse(scheduleToDelete.name_of_day).map((dayInt, index) => (
                         <span
                           key={index}
                           className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
                         >
-                          {convertIntegerToDay(parseInt(dayInt.trim()))}
+                          {convertIntegerToDay(dayInt)}
                         </span>
                       ))}
                     </div>

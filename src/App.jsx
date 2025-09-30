@@ -3,6 +3,7 @@ import Projects from './pages/Projects'
 import { WaterMonitoring } from './pages/project_capiz'
 import Login from './pages/trackey/pages/Login'
 import Dashboard from './pages/trackey/pages/Dashboard'
+import KeysTrackingMobile from './pages/trackey/pages/KeysTrackingMobile'
 import ProtectedRoute from './pages/trackey/components/ProtectedRoute'
 import StruxisLogin from './pages/Struxis/Login'
 import './App.css'
@@ -19,6 +20,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Dashboard />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/trackey/tracking-mobile" 
+          element={
+            <ProtectedRoute>
+              <KeysTrackingMobile />
             </ProtectedRoute>
           } 
         />

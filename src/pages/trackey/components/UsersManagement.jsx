@@ -3,6 +3,7 @@ import { database } from '../../../../firebase'
 import { ref, push, set, remove, onValue, off, update, get } from 'firebase/database'
 import Lottie from 'lottie-react'
 import rfidAnimation from '../../../assets/rfid.json'
+import { quickLog } from '../utils/logger'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
@@ -168,6 +169,9 @@ const UsersManagement = () => {
         // Update existing user
         const userRef = ref(database, `trackey/users/${editingUser.id}`)
         await set(userRef, formData)
+        
+        // Log user update
+        await quickLog.userUpdated(formData.name, 'Admin');
       } else {
         // Add new user
         const newUserRef = push(usersRef)
@@ -185,7 +189,13 @@ const UsersManagement = () => {
           const updates = {}
           updates[`${nextIndex}`] = formData.rfid
           await update(rfidListRef, updates)
+          
+          // Log RFID registration
+          await quickLog.rfidRegistered(formData.rfid, 'Admin');
         }
+        
+        // Log user creation
+        await quickLog.userCreated(formData.name, 'Admin');
       }
       
       // Reset RFID enrollment mode and val
@@ -219,6 +229,9 @@ const UsersManagement = () => {
   }
 
   const handleDelete = async (userId) => {
+    const userToDelete = users.find(u => u.id === userId);
+    const userName = userToDelete ? userToDelete.name : 'Unknown User';
+    
     if (window.confirm('Are you sure you want to delete this user?')) {
       setLoading(true)
       setError(null)
@@ -226,6 +239,9 @@ const UsersManagement = () => {
       try {
         const userRef = ref(database, `trackey/users/${userId}`)
         await remove(userRef)
+        
+        // Log user deletion
+        await quickLog.userDeleted(userName, 'Admin');
       } catch (err) {
         console.error('Error deleting user:', err)
         setError('Failed to delete user')

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { database } from '../../../../firebase'
 import { ref, set, onValue, off } from 'firebase/database'
+import { quickLog } from '../utils/logger'
 
 const EmergencyUnlock = () => {
   const [isUnlocked, setIsUnlocked] = useState(false)
@@ -38,6 +39,9 @@ const EmergencyUnlock = () => {
       await set(unlockRef, true)
       setIsUnlocked(true)
       setIsConfirming(false)
+      
+      // Log emergency unlock action
+      await quickLog.emergencyUnlock('All Keys', 'Admin');
     } catch (err) {
       console.error('Error updating unlock status:', err)
       setError('Failed to unlock system')

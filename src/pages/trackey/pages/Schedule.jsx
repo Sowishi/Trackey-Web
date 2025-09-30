@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { ref, onValue, off, push, set } from 'firebase/database'
 import { database } from '../../../../firebase'
+import { quickLog } from '../utils/logger'
 
 const Schedule = () => {
   const [selectedKey, setSelectedKey] = useState(null)
@@ -340,6 +341,9 @@ const Schedule = () => {
       
       console.log('Schedule deleted successfully:', scheduleToDelete)
       
+      // Log the schedule deletion
+      await quickLog.scheduleDeleted(scheduleToDelete.key, scheduleToDelete.userName, 'Admin');
+      
       // Refresh the schedules for the current key
       await fetchSchedulesForKey(viewingKeyNumber)
       
@@ -437,6 +441,14 @@ const Schedule = () => {
       
       await set(keySlotRef, timeIn1400Format);
       console.log(`Key slot ${selectedKey} updated with time: ${timeIn1400Format}`);
+      
+      // Log the schedule creation
+      const selectedUser = users.find(u => u.rfid === scheduleData.userRfid || u.id === scheduleData.userRfid);
+      const userName = selectedUser ? selectedUser.name : `RFID: ${scheduleData.userRfid}`;
+      const dayNames = selectedDays.map(day => day.charAt(0).toUpperCase() + day.slice(1)).join(', ');
+      const timeRange = `${scheduleData.startTime} - ${scheduleData.endTime}`;
+      
+      await quickLog.scheduleCreated(selectedKey, userName, dayNames, timeRange, 'Admin');
       
       alert(`Schedule saved successfully!\nKey ${selectedKey} slot updated with time: ${timeIn1400Format}`);
       handleCloseSchedule();

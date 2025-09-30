@@ -1,18 +1,35 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
+import DashboardHome from '../components/Dashboard'
 import KeysTracking from '../components/KeysTracking'
 import UsersManagement from '../components/UsersManagement'
 import EmergencyUnlock from '../components/EmergencyUnlock'
 import ManageRegisteredRFID from '../components/ManageRegisteredRFID'
 import Schedule from './Schedule'
 import About from './About'
+import { logSystemAction } from '../utils/logger'
 
 const Dashboard = () => {
-  const [activeTab, setActiveTab] = useState('keys-tracking')
+  const [activeTab, setActiveTab] = useState('dashboard')
   const navigate = useNavigate()
 
+  // Log system startup
+  useEffect(() => {
+    logSystemAction(
+      'System Access',
+      'Trackey dashboard accessed and initialized',
+      'Admin'
+    )
+  }, [])
+
   const handleLogout = () => {
+    // Log logout
+    logSystemAction(
+      'System Logout',
+      'User logged out of the Trackey system',
+      'Admin'
+    )
     localStorage.removeItem('isAuthenticated')
     navigate('/trackey')
   }
@@ -20,6 +37,10 @@ const Dashboard = () => {
 
   const renderContent = () => {
     switch (activeTab) {
+      case 'dashboard':
+        return (
+          <DashboardHome />
+        )
       case 'keys-tracking':
         return (
           <KeysTracking />

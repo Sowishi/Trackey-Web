@@ -27,6 +27,10 @@ const Schedule = () => {
   })
   const [saving, setSaving] = useState(false)
   const [usersCleanup, setUsersCleanup] = useState(null)
+  const [showViewScheduleModal, setShowViewScheduleModal] = useState(false)
+  const [viewingKeySchedules, setViewingKeySchedules] = useState([])
+  const [viewingKeyNumber, setViewingKeyNumber] = useState(null)
+  const [loadingSchedules, setLoadingSchedules] = useState(false)
 
   // Convert military time to 12-hour format with AM/PM
   const convertTo12Hour = (militaryTime) => {
@@ -50,8 +54,65 @@ const Schedule = () => {
     return dayMap[dayName.toLowerCase()];
   }
 
+  // Convert integers back to day names (0=Monday, 1=Tuesday, etc.)
+  const convertIntegerToDay = (dayInteger) => {
+    const dayMap = {
+      0: 'Monday',
+      1: 'Tuesday', 
+      2: 'Wednesday',
+      3: 'Thursday',
+      4: 'Friday',
+      5: 'Saturday',
+      6: 'Sunday'
+    };
+    return dayMap[dayInteger] || 'Unknown';
+  }
+
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
+
+  // Fetch schedules for a specific key
+  const fetchSchedulesForKey = async (keyNumber) => {
+    setLoadingSchedules(true)
+    setViewingKeySchedules([])
+    
+    try {
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      
+      const unsubscribe = onValue(schedulesRef, (snapshot) => {
+        const data = snapshot.val()
+        const keySchedules = []
+        
+        if (data) {
+          // Iterate through all user schedules
+          Object.entries(data).forEach(([userRfid, schedule]) => {
+            if (schedule && schedule.key === keyNumber) {
+              // Find user name from users array
+              const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
+              const userName = user ? user.name : `RFID: ${userRfid}`
+              
+              keySchedules.push({
+                userRfid,
+                userName,
+                ...schedule
+              })
+            }
+          })
+        }
+        
+        setViewingKeySchedules(keySchedules)
+        setLoadingSchedules(false)
+      }, (error) => {
+        console.error('Error fetching schedules:', error)
+        setLoadingSchedules(false)
+      })
+      
+      return unsubscribe
+    } catch (error) {
+      console.error('Error setting up schedule listener:', error)
+      setLoadingSchedules(false)
+    }
+  }
 
   // Fetch users from Firebase Realtime Database
   const fetchUsers = () => {
@@ -247,6 +308,18 @@ const Schedule = () => {
     setSelectedKey(null);
   }
 
+  const handleViewSchedule = async (keyNumber) => {
+    setViewingKeyNumber(keyNumber)
+    setShowViewScheduleModal(true)
+    await fetchSchedulesForKey(keyNumber)
+  }
+
+  const handleCloseViewSchedule = () => {
+    setShowViewScheduleModal(false)
+    setViewingKeyNumber(null)
+    setViewingKeySchedules([])
+  }
+
   const handleScheduleChange = (field, value) => {
     if (field === 'days') {
       setScheduleData(prev => ({
@@ -396,10 +469,9 @@ const Schedule = () => {
                 key={keyNumber}
                 className={`${
                   isDisabled 
-                    ? 'bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-gray-300 text-gray-500 cursor-not-allowed' 
-                    : 'bg-gradient-to-br from-white to-gray-50 border-2 border-blue-200 text-gray-800 shadow-lg hover:shadow-2xl hover:border-blue-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1 cursor-pointer'
+                    ? 'bg-gradient-to-br from-gray-200 to-gray-300 border-2 border-gray-300 text-gray-500' 
+                    : 'bg-gradient-to-br from-white to-gray-50 border-2 border-blue-200 text-gray-800 shadow-lg hover:shadow-2xl hover:border-blue-300 transition-all duration-300 transform hover:-translate-y-2 hover:rotate-1'
                 } p-6 rounded-2xl relative overflow-hidden group`}
-                onClick={() => handleKeyClick(keyNumber)}
               >
                 {/* Active status indicator - blue circle for active keys */}
                 {!isDisabled && (
@@ -440,12 +512,28 @@ const Schedule = () => {
                   }`}>
                     {isDisabled ? 'No ID' : `ID: ${keyValue}`}
                   </div>
-                  <div className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 ${
-                    isDisabled
-                      ? 'bg-gray-300 text-gray-500'
-                      : 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white shadow-md'
-                  }`}>
-                    {isDisabled ? 'Disabled' : 'Set Schedule'}
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => handleKeyClick(keyNumber)}
+                      disabled={isDisabled}
+                      className={`w-full text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 ${
+                        isDisabled
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-blue-400 to-indigo-500 text-white shadow-md hover:shadow-lg hover:from-blue-500 hover:to-indigo-600'
+                      }`}>
+                      {isDisabled ? 'Disabled' : 'Set Schedule'}
+                    </button>
+                    {!isDisabled && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleViewSchedule(keyNumber);
+                        }}
+                        className="w-full text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 bg-gradient-to-r from-green-400 to-emerald-500 text-white shadow-md hover:shadow-lg hover:from-green-500 hover:to-emerald-600"
+                      >
+                        View Schedule
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -649,6 +737,155 @@ const Schedule = () => {
                  <span>{saving ? 'Saving...' : 'Save Schedule'}</span>
                </button>
              </div>
+          </div>
+        </div>
+      )}
+
+      {/* View Schedule Modal */}
+      {showViewScheduleModal && viewingKeyNumber && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900">Key {viewingKeyNumber} Schedule</h3>
+                  <p className="text-gray-600 mt-1">View all scheduled users for this key</p>
+                </div>
+              </div>
+              <button
+                onClick={handleCloseViewSchedule}
+                className="text-gray-400 hover:text-gray-600 transition-colors duration-200 p-2 hover:bg-gray-100 rounded-lg"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              {loadingSchedules ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading schedules...</p>
+                  </div>
+                </div>
+              ) : viewingKeySchedules.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <h4 className="text-xl font-semibold text-gray-900 mb-2">No Schedules Found</h4>
+                  <p className="text-gray-600">No users have been scheduled for Key {viewingKeyNumber} yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-lg font-semibold text-gray-900">
+                      {viewingKeySchedules.length} Schedule{viewingKeySchedules.length !== 1 ? 's' : ''} Found
+                    </h4>
+                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <span>All times shown in 24-hour format</span>
+                    </div>
+                  </div>
+                  
+                  <div className="grid gap-4">
+                    {viewingKeySchedules.map((schedule, index) => {
+                      const dayIntegers = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
+                      const dayNames = dayIntegers.map(d => convertIntegerToDay(d));
+                      
+                      return (
+                        <div key={index} className="bg-gradient-to-r from-white to-gray-50 border border-gray-200 rounded-xl p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-3 mb-3">
+                                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                  </svg>
+                                </div>
+                                <div>
+                                  <h5 className="text-lg font-semibold text-gray-900">{schedule.userName}</h5>
+                                  <p className="text-sm text-gray-500">RFID: {schedule.userRfid}</p>
+                                </div>
+                              </div>
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <div className="flex items-center space-x-2">
+                                    <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span className="text-sm font-medium text-gray-700">Time Range</span>
+                                  </div>
+                                  <div className="bg-green-50 px-3 py-2 rounded-lg">
+                                    <p className="text-sm font-medium text-green-800">
+                                      {schedule.start} - {schedule.end}
+                                    </p>
+                                    <p className="text-xs text-green-600">
+                                      ({convertTo12Hour(schedule.start)} - {convertTo12Hour(schedule.end)})
+                                    </p>
+                                  </div>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                  <div className="flex items-center space-x-2">
+                                    <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span className="text-sm font-medium text-gray-700">Active Days</span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {dayNames.map((day, dayIndex) => (
+                                      <span
+                                        key={dayIndex}
+                                        className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                                      >
+                                        {day}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="ml-4">
+                              <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-emerald-100 rounded-xl flex items-center justify-center">
+                                <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end p-6 border-t border-gray-200 bg-gray-50">
+              <button
+                onClick={handleCloseViewSchedule}
+                className="px-6 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors duration-200 shadow-sm hover:shadow-md"
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

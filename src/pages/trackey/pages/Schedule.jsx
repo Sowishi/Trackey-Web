@@ -435,7 +435,7 @@ const Schedule = () => {
         key: selectedKey,
         start: parseInt(scheduleData.startTime.replace(':', '')), // Convert 19:00 to integer 1900
         end: parseInt(scheduleData.endTime.replace(':', '')), // Convert 20:00 to integer 2000
-        name_of_day: JSON.stringify(dayIntegers) // Convert array to string format: "[0,2,4]"
+        name_of_day: dayIntegers.join(',') // Convert array to comma-separated string: "0,2,4"
       };
 
       // Save schedule for this user
@@ -863,7 +863,7 @@ const Schedule = () => {
                   
                   <div className="grid gap-4">
                     {viewingKeySchedules.map((schedule, index) => {
-                      const dayIntegers = JSON.parse(schedule.name_of_day); // Parse array string back to array
+                      const dayIntegers = schedule.name_of_day.split(',').map(d => parseInt(d.trim())); // Parse comma-separated string to array
                       const dayNames = dayIntegers.map(d => convertIntegerToDay(d));
                       
                       return (
@@ -1007,12 +1007,12 @@ const Schedule = () => {
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-gray-600">Days:</span>
                     <div className="flex flex-wrap gap-1">
-                      {JSON.parse(scheduleToDelete.name_of_day).map((dayInt, index) => (
+                      {scheduleToDelete.name_of_day.split(',').map((dayInt, index) => (
                         <span
                           key={index}
                           className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
                         >
-                          {convertIntegerToDay(dayInt)}
+                          {convertIntegerToDay(parseInt(dayInt.trim()))}
                         </span>
                       ))}
                     </div>

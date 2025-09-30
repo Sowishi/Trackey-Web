@@ -17,9 +17,171 @@ const KeysTracking = () => {
   const [refreshInterval, setRefreshInterval] = useState(null)
   const [countdown, setCountdown] = useState(0)
   const [countdownInterval, setCountdownInterval] = useState(null)
+  const [showAccessModal, setShowAccessModal] = useState(false)
+  const [accessKeyNumber, setAccessKeyNumber] = useState(null)
+  const [keyAccessData, setKeyAccessData] = useState([])
+  const [loadingAccess, setLoadingAccess] = useState(false)
+  const [users, setUsers] = useState([])
+  const [currentKeyUser, setCurrentKeyUser] = useState(null)
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
+
+  // Helper functions
+  const convertIntegerToDay = (dayInteger) => {
+    const dayMap = {
+      0: 'Monday', 1: 'Tuesday', 2: 'Wednesday', 3: 'Thursday', 
+      4: 'Friday', 5: 'Saturday', 6: 'Sunday'
+    };
+    return dayMap[dayInteger] || 'Unknown';
+  }
+
+  const formatTimeFromStorage = (timeValue) => {
+    if (!timeValue) return timeValue;
+    const timeString = timeValue.toString().padStart(4, '0');
+    return `${timeString.substring(0, 2)}:${timeString.substring(2, 4)}`;
+  }
+
+  const convertTo12Hour = (militaryTime) => {
+    const [hours] = militaryTime.split(':').map(Number);
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
+    return `${displayHours}:00 ${period}`;
+  }
+
+  // Check if current time falls within schedule
+  const isCurrentlyAccessible = (schedule) => {
+    const now = new Date();
+    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const adjustedCurrentDay = currentDay === 0 ? 6 : currentDay - 1; // Convert to 0 = Monday format
+    const currentTime = now.getHours() * 100 + now.getMinutes(); // Convert to HHMM format
+    
+    const scheduleDays = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
+    const isScheduledDay = scheduleDays.includes(adjustedCurrentDay);
+    const isWithinTimeRange = currentTime >= schedule.start && currentTime <= schedule.end;
+    
+    return isScheduledDay && isWithinTimeRange;
+  }
+
+  // Fetch users from Firebase
+  const fetchUsers = async () => {
+    try {
+      const usersRef = ref(database, 'trackey/users')
+      const unsubscribe = onValue(usersRef, (snapshot) => {
+        const data = snapshot.val()
+        if (data) {
+          const usersArray = Object.entries(data).map(([key, value]) => ({
+            id: key,
+            ...value
+          }))
+          setUsers(usersArray)
+        } else {
+          setUsers([])
+        }
+      })
+      return unsubscribe
+    } catch (error) {
+      console.error('Error fetching users:', error)
+      setUsers([])
+    }
+  }
+
+  // Fetch schedules for a specific key
+  const fetchKeyAccess = async (keyNumber) => {
+    setLoadingAccess(true)
+    setKeyAccessData([])
+    
+    try {
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      
+      const unsubscribe = onValue(schedulesRef, (snapshot) => {
+        const data = snapshot.val()
+        const keySchedules = []
+        
+        if (data) {
+          Object.entries(data).forEach(([userRfid, schedule]) => {
+            if (schedule && schedule.key === keyNumber) {
+              const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
+              const userName = user ? user.name : `RFID: ${userRfid}`
+              
+              keySchedules.push({
+                userRfid,
+                userName,
+                ...schedule,
+                isCurrentlyActive: isCurrentlyAccessible(schedule)
+              })
+            }
+          })
+        }
+        
+        setKeyAccessData(keySchedules)
+        setLoadingAccess(false)
+      })
+      
+      return unsubscribe
+    } catch (error) {
+      console.error('Error fetching key access:', error)
+      setLoadingAccess(false)
+    }
+  }
+
+  // Load users on component mount
+  useEffect(() => {
+    fetchUsers()
+  }, [])
+
+  // Handle viewing key access
+  const handleViewAccess = async (keyNumber) => {
+    setAccessKeyNumber(keyNumber)
+    setShowAccessModal(true)
+    await fetchKeyAccess(keyNumber)
+  }
+
+  const handleCloseAccess = () => {
+    setShowAccessModal(false)
+    setAccessKeyNumber(null)
+    setKeyAccessData([])
+  }
+
+  // Get current user for a specific key
+  const getCurrentUserForKey = async (keyNumber) => {
+    try {
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      
+      const unsubscribe = onValue(schedulesRef, (snapshot) => {
+        const data = snapshot.val()
+        let currentUser = null
+        
+        if (data) {
+          Object.entries(data).forEach(([userRfid, schedule]) => {
+            if (schedule && schedule.key === keyNumber) {
+              if (isCurrentlyAccessible(schedule)) {
+                const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
+                const userName = user ? user.name : `RFID: ${userRfid}`
+                
+                // Format end time for display
+                const endTime = formatTimeFromStorage(schedule.end)
+                const endTime12Hour = convertTo12Hour(endTime)
+                
+                currentUser = {
+                  userRfid,
+                  userName,
+                  accessEndTime: `${endTime} (${endTime12Hour})`
+                }
+              }
+            }
+          })
+        }
+        
+        setCurrentKeyUser(currentUser)
+      })
+      
+      return unsubscribe
+    } catch (error) {
+      console.error('Error fetching current user for key:', error)
+      setCurrentKeyUser(null)
+    }
+  }
 
   // Listen to real-time changes in Firebase
   useEffect(() => {
@@ -168,6 +330,7 @@ const KeysTracking = () => {
 
     setSelectedKey(keyNumber);
     setDeviceLocation(null);
+    setCurrentKeyUser(null);
 
     // Clear any existing intervals
     if (refreshInterval) {
@@ -175,6 +338,9 @@ const KeysTracking = () => {
       setRefreshInterval(null);
     }
     stopCountdown();
+
+    // Fetch current user for this key
+    await getCurrentUserForKey(keyNumber);
 
     // Fetch initial location
     const locationData = await fetchDeviceLocation(deviceId, true);
@@ -198,6 +364,9 @@ const KeysTracking = () => {
         setLocationLoading(false);
       }
 
+      // Refresh current user data as well
+      await getCurrentUserForKey(keyNumber);
+
       // Restart countdown after refresh
       startCountdown();
     }, 5000);
@@ -219,6 +388,7 @@ const KeysTracking = () => {
     setDeviceLocation(null);
     setLocationError(null);
     setLocationLoading(false);
+    setCurrentKeyUser(null);
   }
 
   // Cleanup intervals on component unmount
@@ -339,17 +509,27 @@ const KeysTracking = () => {
                   }`}>
                     {isDisabled ? 'No ID' : `ID: ${keyValue}`}
                   </div>
-                  <button
-                    onClick={() => !isDisabled && handleViewLocation(keyNumber)}
-                    disabled={isDisabled}
-                    className={`text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 ${
-                      isDisabled
-                        ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                        : 'bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white shadow-md hover:shadow-lg transform hover:scale-105'
-                    }`}
-                  >
-                    {isDisabled ? 'Disabled' : 'View Location'}
-                  </button>
+                  <div className="space-y-2">
+                    <button
+                      onClick={() => !isDisabled && handleViewLocation(keyNumber)}
+                      disabled={isDisabled}
+                      className={`w-full text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 ${
+                        isDisabled
+                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                          : 'bg-gradient-to-r from-yellow-400 to-orange-500 hover:from-yellow-500 hover:to-red-500 text-white shadow-md hover:shadow-lg transform hover:scale-105'
+                      }`}
+                    >
+                      {isDisabled ? 'Disabled' : 'View Location'}
+                    </button>
+                    {!isDisabled && (
+                      <button
+                        onClick={() => handleViewAccess(keyNumber)}
+                        className="w-full text-xs font-medium px-3 py-1.5 rounded-lg transition-all duration-300 bg-gradient-to-r from-blue-400 to-indigo-500 hover:from-blue-500 hover:to-indigo-600 text-white shadow-md hover:shadow-lg transform hover:scale-105"
+                      >
+                        Who Has Access
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -441,6 +621,7 @@ const KeysTracking = () => {
                   speed={deviceLocation.speed}
                   status={deviceLocation.status}
                   positionTime={deviceLocation.positionTime}
+                  currentUser={currentKeyUser}
                   className="w-full h-full"
                 />
               ) : (
@@ -452,6 +633,185 @@ const KeysTracking = () => {
                 </div>
               )}
             </div>
+        </div>
+      )}
+
+      {/* Key Access Modal */}
+      {showAccessModal && accessKeyNumber && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-2xl font-bold text-gray-900">Key {accessKeyNumber} Access</h3>
+                  <p className="text-gray-600 mt-1">Users with access to this key</p>
+                </div>
+              </div>
+              <button
+                onClick={handleCloseAccess}
+                className="text-gray-400 hover:text-gray-600 transition-colors duration-200 p-2 hover:bg-gray-100 rounded-lg"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              {loadingAccess ? (
+                <div className="flex items-center justify-center py-12">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-gray-600">Loading access data...</p>
+                  </div>
+                </div>
+              ) : keyAccessData.length === 0 ? (
+                <div className="text-center py-12">
+                  <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <h4 className="text-xl font-semibold text-gray-900 mb-2">No Access Scheduled</h4>
+                  <p className="text-gray-600">No users have been granted access to Key {accessKeyNumber} yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between mb-6">
+                    <h4 className="text-lg font-semibold text-gray-900">
+                      {keyAccessData.length} User{keyAccessData.length !== 1 ? 's' : ''} with Access
+                    </h4>
+                    <div className="flex items-center space-x-2 text-sm text-gray-500">
+                      <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
+                      <span>Live status</span>
+                    </div>
+                  </div>
+                  
+                  <div className="grid gap-4">
+                    {keyAccessData.map((access, index) => {
+                      const dayIntegers = access.name_of_day.split(',').map(d => parseInt(d.trim()));
+                      const dayNames = dayIntegers.map(d => convertIntegerToDay(d));
+                      
+                      return (
+                        <div key={index} className={`border rounded-xl p-6 shadow-sm hover:shadow-md transition-all duration-200 ${
+                          access.isCurrentlyActive 
+                            ? 'bg-gradient-to-r from-green-50 to-emerald-50 border-green-200' 
+                            : 'bg-gradient-to-r from-white to-gray-50 border-gray-200'
+                        }`}>
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <div className="flex items-center space-x-3 mb-3">
+                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                                  access.isCurrentlyActive 
+                                    ? 'bg-gradient-to-br from-green-500 to-emerald-600' 
+                                    : 'bg-gradient-to-br from-blue-500 to-indigo-600'
+                                }`}>
+                                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                  </svg>
+                                </div>
+                                <div>
+                                  <h5 className="text-lg font-semibold text-gray-900">{access.userName}</h5>
+                                  <p className="text-sm text-gray-500">RFID: {access.userRfid}</p>
+                                </div>
+                                {access.isCurrentlyActive && (
+                                  <div className="flex items-center space-x-1 bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs font-medium">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span>Currently Active</span>
+                                  </div>
+                                )}
+                              </div>
+                              
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                  <div className="flex items-center space-x-2">
+                                    <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span className="text-sm font-medium text-gray-700">Access Time</span>
+                                  </div>
+                                  <div className={`px-3 py-2 rounded-lg ${
+                                    access.isCurrentlyActive ? 'bg-green-100' : 'bg-blue-50'
+                                  }`}>
+                                    <p className={`text-sm font-medium ${
+                                      access.isCurrentlyActive ? 'text-green-800' : 'text-blue-800'
+                                    }`}>
+                                      {formatTimeFromStorage(access.start)} - {formatTimeFromStorage(access.end)}
+                                    </p>
+                                    <p className={`text-xs ${
+                                      access.isCurrentlyActive ? 'text-green-600' : 'text-blue-600'
+                                    }`}>
+                                      ({convertTo12Hour(formatTimeFromStorage(access.start))} - {convertTo12Hour(formatTimeFromStorage(access.end))})
+                                    </p>
+                                  </div>
+                                </div>
+                                
+                                <div className="space-y-2">
+                                  <div className="flex items-center space-x-2">
+                                    <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                    </svg>
+                                    <span className="text-sm font-medium text-gray-700">Access Days</span>
+                                  </div>
+                                  <div className="flex flex-wrap gap-1">
+                                    {dayNames.map((day, dayIndex) => (
+                                      <span
+                                        key={dayIndex}
+                                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                                          access.isCurrentlyActive ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'
+                                        }`}
+                                      >
+                                        {day}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                            
+                            <div className="ml-4">
+                              <div className={`w-16 h-16 rounded-xl flex items-center justify-center ${
+                                access.isCurrentlyActive 
+                                  ? 'bg-gradient-to-br from-green-100 to-emerald-100' 
+                                  : 'bg-gradient-to-br from-blue-100 to-indigo-100'
+                              }`}>
+                                {access.isCurrentlyActive ? (
+                                  <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                                  </svg>
+                                ) : (
+                                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                  </svg>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end p-6 border-t border-gray-200 bg-gray-50">
+              <button
+                onClick={handleCloseAccess}
+                className="px-6 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors duration-200 shadow-sm hover:shadow-md"
+              >
+                Close
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </>

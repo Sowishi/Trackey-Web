@@ -1,7 +1,7 @@
 import { GoogleMap, Marker, InfoWindow, Circle, useJsApiLoader } from '@react-google-maps/api'
 import { useState } from 'react'
 
-const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, speed, status, positionTime, className = "" }) => {
+const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, speed, status, positionTime, currentUser, className = "" }) => {
   const [selectedMarker, setSelectedMarker] = useState(null)
   const [mapError, setMapError] = useState(false)
 
@@ -95,10 +95,50 @@ const MapComponent = ({ latitude, longitude, keyNumber, deviceName, battery, spe
             position={center}
             onCloseClick={() => setSelectedMarker(null)}
           >
-            <div style={{ padding: '15px', minWidth: '250px' }}>
+            <div style={{ padding: '15px', minWidth: '280px' }}>
               <h3 style={{ margin: '0 0 10px 0', color: '#1f2937', fontSize: '16px', fontWeight: 'bold' }}>
                 {deviceName || `Key ${keyNumber}`}
               </h3>
+              
+              {/* Current User Section */}
+              {currentUser ? (
+                <div style={{ 
+                  margin: '0 0 15px 0', 
+                  padding: '10px', 
+                  backgroundColor: '#dcfce7', 
+                  border: '1px solid #bbf7d0', 
+                  borderRadius: '8px' 
+                }}>
+                  <h4 style={{ margin: '0 0 5px 0', color: '#166534', fontSize: '14px', fontWeight: 'bold' }}>
+                    🔓 Currently Accessible By:
+                  </h4>
+                  <p style={{ margin: '0', color: '#15803d', fontSize: '13px', fontWeight: '600' }}>
+                    {currentUser.userName}
+                  </p>
+                  <p style={{ margin: '2px 0 0 0', color: '#16a34a', fontSize: '11px' }}>
+                    RFID: {currentUser.userRfid}
+                  </p>
+                  <p style={{ margin: '2px 0 0 0', color: '#16a34a', fontSize: '11px' }}>
+                    Access until: {currentUser.accessEndTime}
+                  </p>
+                </div>
+              ) : (
+                <div style={{ 
+                  margin: '0 0 15px 0', 
+                  padding: '10px', 
+                  backgroundColor: '#fef3c7', 
+                  border: '1px solid #fde68a', 
+                  borderRadius: '8px' 
+                }}>
+                  <h4 style={{ margin: '0', color: '#92400e', fontSize: '14px', fontWeight: 'bold' }}>
+                    🔒 No Current Access
+                  </h4>
+                  <p style={{ margin: '2px 0 0 0', color: '#a16207', fontSize: '11px' }}>
+                    Key is currently locked
+                  </p>
+                </div>
+              )}
+
               <div style={{ margin: '0', color: '#6b7280', fontSize: '14px', lineHeight: '1.5' }}>
                 <p style={{ margin: '0 0 5px 0' }}>
                   <strong>Coordinates:</strong><br />

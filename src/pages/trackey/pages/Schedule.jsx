@@ -31,6 +31,9 @@ const Schedule = () => {
   const [viewingKeySchedules, setViewingKeySchedules] = useState([])
   const [viewingKeyNumber, setViewingKeyNumber] = useState(null)
   const [loadingSchedules, setLoadingSchedules] = useState(false)
+  const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
+  const [scheduleToDelete, setScheduleToDelete] = useState(null)
+  const [deleting, setDeleting] = useState(false)
 
   // Convert military time to 12-hour format with AM/PM
   const convertTo12Hour = (militaryTime) => {
@@ -318,6 +321,44 @@ const Schedule = () => {
     setShowViewScheduleModal(false)
     setViewingKeyNumber(null)
     setViewingKeySchedules([])
+  }
+
+  const handleDeleteSchedule = (schedule) => {
+    setScheduleToDelete(schedule)
+    setShowDeleteConfirmModal(true)
+  }
+
+  const handleConfirmDelete = async () => {
+    if (!scheduleToDelete) return
+
+    setDeleting(true)
+    
+    try {
+      // Delete the schedule from Firebase
+      const userScheduleRef = ref(database, `CNSHS-TRACKEY/schedule/${scheduleToDelete.userRfid}`)
+      await set(userScheduleRef, null) // Setting to null deletes the entry
+      
+      console.log('Schedule deleted successfully:', scheduleToDelete)
+      
+      // Refresh the schedules for the current key
+      await fetchSchedulesForKey(viewingKeyNumber)
+      
+      // Close the confirmation modal
+      setShowDeleteConfirmModal(false)
+      setScheduleToDelete(null)
+      
+      alert('Schedule deleted successfully!')
+    } catch (error) {
+      console.error('Error deleting schedule:', error)
+      alert(`Error deleting schedule: ${error.message}`)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const handleCancelDelete = () => {
+    setShowDeleteConfirmModal(false)
+    setScheduleToDelete(null)
   }
 
   const handleScheduleChange = (field, value) => {
@@ -861,12 +902,21 @@ const Schedule = () => {
                               </div>
                             </div>
                             
-                            <div className="ml-4">
+                            <div className="ml-4 flex flex-col items-center space-y-3">
                               <div className="w-16 h-16 bg-gradient-to-br from-green-100 to-emerald-100 rounded-xl flex items-center justify-center">
                                 <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                                 </svg>
                               </div>
+                              <button
+                                onClick={() => handleDeleteSchedule(schedule)}
+                                className="flex items-center space-x-1 px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 hover:border-red-300 rounded-lg transition-all duration-200 hover:shadow-sm"
+                              >
+                                <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                                <span>Delete</span>
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -884,6 +934,106 @@ const Schedule = () => {
                 className="px-6 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors duration-200 shadow-sm hover:shadow-md"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteConfirmModal && scheduleToDelete && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-[60] flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full">
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div className="flex items-center space-x-3">
+                <div className="w-12 h-12 bg-gradient-to-br from-red-500 to-red-600 rounded-xl flex items-center justify-center">
+                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900">Delete Schedule</h3>
+                  <p className="text-gray-600 text-sm mt-1">This action cannot be undone</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6">
+              <div className="mb-4">
+                <p className="text-gray-700 mb-4">
+                  Are you sure you want to delete the schedule for <strong>{scheduleToDelete.userName}</strong>?
+                </p>
+                
+                <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">User:</span>
+                    <span className="font-medium text-gray-900">{scheduleToDelete.userName}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">RFID:</span>
+                    <span className="font-medium text-gray-900">{scheduleToDelete.userRfid}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Key:</span>
+                    <span className="font-medium text-gray-900">Key {scheduleToDelete.key}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Time:</span>
+                    <span className="font-medium text-gray-900">
+                      {scheduleToDelete.start} - {scheduleToDelete.end}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600">Days:</span>
+                    <div className="flex flex-wrap gap-1">
+                      {scheduleToDelete.name_of_day.split(',').map((dayInt, index) => (
+                        <span
+                          key={index}
+                          className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                        >
+                          {convertIntegerToDay(parseInt(dayInt.trim()))}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                <div className="flex items-start space-x-2">
+                  <svg className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                  </svg>
+                  <div>
+                    <h4 className="text-sm font-medium text-red-800">Warning</h4>
+                    <p className="text-sm text-red-700 mt-1">
+                      This will permanently remove the schedule and the user will lose access to this key during the scheduled times.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="flex items-center justify-end space-x-3 p-6 border-t border-gray-200 bg-gray-50">
+              <button
+                onClick={handleCancelDelete}
+                disabled={deleting}
+                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                disabled={deleting}
+                className="px-6 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+              >
+                {deleting && (
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                )}
+                <span>{deleting ? 'Deleting...' : 'Delete Schedule'}</span>
               </button>
             </div>
           </div>

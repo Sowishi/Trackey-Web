@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { ref, onValue, off, push, set } from 'firebase/database'
 import { database } from '../../../../firebase'
+import jsPDF from 'jspdf'
 
 const DashboardHome = () => {
   const [logs, setLogs] = useState([])
@@ -9,6 +10,7 @@ const DashboardHome = () => {
   const [filterType, setFilterType] = useState('all')
   const [searchTerm, setSearchTerm] = useState('')
   const [currentTime, setCurrentTime] = useState(new Date())
+  const [exportingPDF, setExportingPDF] = useState(false)
 
   // Update current time every second
   useEffect(() => {
@@ -147,6 +149,109 @@ const DashboardHome = () => {
     return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
+  // Export logs to PDF
+  const exportToPDF = async () => {
+    setExportingPDF(true)
+    
+    try {
+      // Dynamic import of autoTable plugin
+      const { default: autoTable } = await import('jspdf-autotable')
+      
+      const doc = new jsPDF()
+      
+      // Add header with logo and title
+      doc.setFontSize(20)
+      doc.setTextColor(220, 38, 38) // Red color matching the theme
+      doc.text('TRACKEY SYSTEM LOGS', 20, 25)
+      
+      // Add subtitle
+      doc.setFontSize(12)
+      doc.setTextColor(100, 100, 100)
+      doc.text('Smart Key Management System', 20, 35)
+      
+      // Add export info
+      doc.setFontSize(10)
+      doc.setTextColor(60, 60, 60)
+      const exportDate = new Date().toLocaleString()
+      doc.text(`Generated on: ${exportDate}`, 20, 45)
+      doc.text(`Total Logs: ${filteredLogs.length}`, 20, 52)
+      doc.text(`Filter: ${filterType === 'all' ? 'All Types' : filterType.charAt(0).toUpperCase() + filterType.slice(1)}`, 20, 59)
+      if (searchTerm) {
+        doc.text(`Search: "${searchTerm}"`, 20, 66)
+      }
+      
+      // Prepare table data
+      const tableData = filteredLogs.map(log => {
+        const date = new Date(log.timestamp)
+        return [
+          date.toLocaleDateString(),
+          date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          log.type.charAt(0).toUpperCase() + log.type.slice(1),
+          log.action,
+          log.details,
+          log.user || 'System'
+        ]
+      })
+      
+      // Add table using autoTable
+      autoTable(doc, {
+        head: [['Date', 'Time', 'Type', 'Action', 'Details', 'User']],
+        body: tableData,
+        startY: searchTerm ? 75 : 68,
+        styles: {
+          fontSize: 8,
+          cellPadding: 3,
+        },
+        headStyles: {
+          fillColor: [220, 38, 38], // Red header
+          textColor: 255,
+          fontStyle: 'bold'
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252] // Light gray alternate rows
+        },
+        columnStyles: {
+          0: { cellWidth: 25 }, // Date
+          1: { cellWidth: 20 }, // Time
+          2: { cellWidth: 20 }, // Type
+          3: { cellWidth: 35 }, // Action
+          4: { cellWidth: 60 }, // Details
+          5: { cellWidth: 25 }  // User
+        },
+        margin: { left: 20, right: 20 },
+        didDrawPage: (data) => {
+          // Add footer
+          const pageCount = doc.internal.getNumberOfPages()
+          const pageSize = doc.internal.pageSize
+          const pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight()
+          
+          doc.setFontSize(8)
+          doc.setTextColor(100, 100, 100)
+          doc.text(
+            `Page ${data.pageNumber} of ${pageCount}`,
+            data.settings.margin.left,
+            pageHeight - 10
+          )
+          doc.text(
+            'Trackey System - Confidential',
+            pageSize.width - 70,
+            pageHeight - 10
+          )
+        }
+      })
+      
+      // Save the PDF
+      const fileName = `Trackey_System_Logs_${new Date().toISOString().split('T')[0]}.pdf`
+      doc.save(fileName)
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error)
+      alert('Error generating PDF. Please try again.')
+    } finally {
+      setExportingPDF(false)
+    }
+  }
+
   return (
     <div className="space-y-8">
       {/* Welcome Section */}
@@ -225,6 +330,25 @@ const DashboardHome = () => {
               <p className="text-gray-600 mt-1">Monitor all system activities and events</p>
             </div>
             <div className="flex items-center space-x-3">
+              <button
+                onClick={exportToPDF}
+                disabled={exportingPDF || filteredLogs.length === 0}
+                className="flex items-center space-x-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {exportingPDF ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Generating...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Export PDF</span>
+                  </>
+                )}
+              </button>
               <div className="bg-green-500 px-4 py-2 rounded-lg shadow-md">
                 <span className="text-sm font-medium text-black">Live</span>
               </div>

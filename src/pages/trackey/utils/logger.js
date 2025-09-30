@@ -11,7 +11,7 @@ import { database } from '../../../../firebase'
  */
 export const logSystemEvent = async (type, action, details, user = null, metadata = {}) => {
   try {
-    const logsRef = ref(database, 'logs')
+    const logsRef = ref(database, 'CNSHS-TRACKEY/logs')
     const newLogRef = push(logsRef)
     
     const logEntry = {

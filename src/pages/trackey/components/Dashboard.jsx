@@ -26,7 +26,7 @@ const DashboardHome = () => {
     setLoading(true)
     setError(null)
 
-    const logsRef = ref(database, 'logs')
+    const logsRef = ref(database, 'CNSHS-TRACKEY/logs')
     
     const unsubscribe = onValue(
       logsRef,

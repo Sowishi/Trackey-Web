@@ -26,9 +26,8 @@ function App() {
         <Route 
           path="/trackey/tracking-mobile" 
           element={
-            <ProtectedRoute>
-              <KeysTrackingMobile />
-            </ProtectedRoute>
+            <KeysTrackingMobile />
+
           } 
         />
         <Route path="/Struxis" element={<StruxisLogin />} />

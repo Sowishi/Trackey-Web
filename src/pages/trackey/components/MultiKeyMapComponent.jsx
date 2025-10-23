@@ -1,7 +1,7 @@
 import { GoogleMap, Marker, InfoWindow, useJsApiLoader } from '@react-google-maps/api'
 import { useState } from 'react'
 
-const MultiKeyMapComponent = ({ keysData, className = "" }) => {
+const MultiKeyMapComponent = ({ keysData, keyNames = {}, className = "" }) => {
   const [selectedMarker, setSelectedMarker] = useState(null)
   const [mapError, setMapError] = useState(false)
 
@@ -138,7 +138,15 @@ const MultiKeyMapComponent = ({ keysData, className = "" }) => {
                   className="w-3 h-3 rounded-full" 
                   style={{ backgroundColor: getMarkerColor(selectedMarker.keyNumber) }}
                 ></div>
-                <h3 className="text-lg font-semibold text-gray-900">Key {selectedMarker.keyNumber}</h3>
+                <h3 className="text-lg font-semibold text-gray-900">
+                  {keyNames[`key${selectedMarker.keyNumber}`] && keyNames[`key${selectedMarker.keyNumber}`].trim() 
+                    ? keyNames[`key${selectedMarker.keyNumber}`] 
+                    : `Key ${selectedMarker.keyNumber}`
+                  }
+                </h3>
+                {keyNames[`key${selectedMarker.keyNumber}`] && keyNames[`key${selectedMarker.keyNumber}`].trim() && (
+                  <p className="text-sm text-gray-500">Key {selectedMarker.keyNumber}</p>
+                )}
               </div>
               
               <div className="space-y-2 text-sm">
@@ -196,7 +204,12 @@ const MultiKeyMapComponent = ({ keysData, className = "" }) => {
                 className="w-4 h-4 rounded-full flex-shrink-0" 
                 style={{ backgroundColor: getMarkerColor(key.keyNumber) }}
               ></div>
-              <span className="font-medium">Key {key.keyNumber}</span>
+              <span className="font-medium">
+                {keyNames[`key${key.keyNumber}`] && keyNames[`key${key.keyNumber}`].trim() 
+                  ? keyNames[`key${key.keyNumber}`] 
+                  : `Key ${key.keyNumber}`
+                }
+              </span>
               <span className="text-gray-500 truncate">{key.deviceName}</span>
             </div>
           ))}

@@ -263,13 +263,10 @@ const KeysTracking = () => {
   useEffect(() => {
     const unsubscribe = onValue(keyNamesRef, (snapshot) => {
       const data = snapshot.val()
-      console.log('Firebase keyNames data:', data) // Temporary debug
       if (data) {
         setKeyNames(data)
-        console.log('KeyNames state updated:', data) // Temporary debug
       } else {
         setKeyNames({})
-        console.log('No keyNames data, setting empty object') // Temporary debug
       }
     }, (error) => {
       console.error('Error loading key names:', error)
@@ -571,17 +568,7 @@ const KeysTracking = () => {
               </svg>
               <span className="text-sm font-medium">Show All Keys</span>
             </button>
-            <button
-              onClick={async () => {
-                console.log('Testing save...')
-                const testRef = ref(database, 'CNSHS-TRACKEY/keyNames/key1')
-                await set(testRef, 'Test Office')
-                console.log('Test save completed')
-              }}
-              className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm mr-2"
-            >
-              Test Save
-            </button>
+
             <div className="bg-red-500 px-4 py-2 rounded-lg shadow-md">
               <span className="text-sm font-medium text-white">Live</span>
             </div>

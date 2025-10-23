@@ -35,6 +35,7 @@ const Schedule = () => {
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState(false)
   const [scheduleToDelete, setScheduleToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
+  const [keyNames, setKeyNames] = useState({})
 
   // Convert military time to 12-hour format with AM/PM
   const convertTo12Hour = (militaryTime) => {
@@ -79,8 +80,9 @@ const Schedule = () => {
     return `${timeString.substring(0, 2)}:${timeString.substring(2, 4)}`;
   }
 
-  // Firebase Realtime Database reference
+  // Firebase Realtime Database references
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
+  const keyNamesRef = ref(database, 'CNSHS-TRACKEY/keyNames')
 
   // Fetch schedules for a specific key
   const fetchSchedulesForKey = async (keyNumber) => {
@@ -279,6 +281,24 @@ const Schedule = () => {
       }
     }
   }, [usersCleanup])
+
+  // Load key names from Firebase
+  useEffect(() => {
+    const unsubscribe = onValue(keyNamesRef, (snapshot) => {
+      const data = snapshot.val()
+      if (data) {
+        setKeyNames(data)
+      } else {
+        setKeyNames({})
+      }
+    }, (error) => {
+      console.error('Error loading key names:', error)
+    })
+
+    return () => {
+      off(keyNamesRef, 'value', unsubscribe)
+    }
+  }, [])
 
   const handleKeyClick = (keyNumber) => {
     const slotKey = `slot${keyNumber}`;
@@ -539,6 +559,14 @@ const Schedule = () => {
                     <div className="absolute inset-1 bg-blue-400 rounded-full"></div>
                   </div>
                 )}
+                {/* Custom name indicator */}
+                {keyNames[`key${keyNumber}`] && keyNames[`key${keyNumber}`].trim() && (
+                  <div className="absolute top-3 left-3 w-4 h-4 bg-green-500 rounded-full shadow-lg flex items-center justify-center">
+                    <svg className="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                  </div>
+                )}
                 {/* Decorative background pattern - only show for enabled keys */}
                 {!isDisabled && (
                   <>
@@ -564,7 +592,21 @@ const Schedule = () => {
                     isDisabled 
                       ? 'text-gray-500' 
                       : 'text-gray-800 group-hover:text-gray-900'
-                  }`}>Key {keyNumber}</h3>
+                  }`}>
+                    {keyNames[`key${keyNumber}`] && keyNames[`key${keyNumber}`].trim() 
+                      ? keyNames[`key${keyNumber}`] 
+                      : `Key ${keyNumber}`
+                    }
+                  </h3>
+                  {keyNames[`key${keyNumber}`] && keyNames[`key${keyNumber}`].trim() && (
+                    <p className={`text-sm mb-2 transition-colors duration-300 ${
+                      isDisabled 
+                        ? 'text-gray-400' 
+                        : 'text-gray-600 group-hover:text-gray-700'
+                    }`}>
+                      Key {keyNumber}
+                    </p>
+                  )}
                   <div className={`text-sm mb-4 font-medium ${
                     isDisabled 
                       ? 'text-gray-400' 
@@ -645,7 +687,12 @@ const Schedule = () => {
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <div>
-                <h3 className="text-2xl font-bold text-gray-900">Schedule for Key {selectedKey}</h3>
+                <h3 className="text-2xl font-bold text-gray-900">
+                  Schedule for {keyNames[`key${selectedKey}`] && keyNames[`key${selectedKey}`].trim() 
+                    ? keyNames[`key${selectedKey}`] 
+                    : `Key ${selectedKey}`
+                  }
+                </h3>
                 <p className="text-gray-600 mt-1">Set access times for this key</p>
               </div>
               <button
@@ -814,7 +861,12 @@ const Schedule = () => {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="text-2xl font-bold text-gray-900">Key {viewingKeyNumber} Schedule</h3>
+                  <h3 className="text-2xl font-bold text-gray-900">
+                    {keyNames[`key${viewingKeyNumber}`] && keyNames[`key${viewingKeyNumber}`].trim() 
+                      ? keyNames[`key${viewingKeyNumber}`] 
+                      : `Key ${viewingKeyNumber}`
+                    } Schedule
+                  </h3>
                   <p className="text-gray-600 mt-1">View all scheduled users for this key</p>
                 </div>
               </div>

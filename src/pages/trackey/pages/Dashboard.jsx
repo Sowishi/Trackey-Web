@@ -8,6 +8,7 @@ import EmergencyUnlock from '../components/EmergencyUnlock'
 import ManageRegisteredRFID from '../components/ManageRegisteredRFID'
 import Schedule from './Schedule'
 import About from './About'
+import DashboardHeader from '../components/DashboardHeader'
 import { logSystemAction } from '../utils/logger'
 
 const Dashboard = () => {
@@ -36,58 +37,53 @@ const Dashboard = () => {
 
 
   const renderContent = () => {
-    switch (activeTab) {
-      case 'dashboard':
-        return (
-          <DashboardHome />
-        )
-      case 'keys-tracking':
-        return (
-          <KeysTracking />
-        )
-      case 'users-management':
-        return (
-          <UsersManagement />
-        )
-      case 'manage-keys':
-        return (
-          <ManageRegisteredRFID />
-        )
-      case 'schedule':
-        return (
-          <Schedule />
-        )
-      case 'system-logs':
-        return (
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold text-gray-900">System Logs</h2>
-              <p className="text-gray-600 mt-1">View system activity and audit logs</p>
-            </div>
-            <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
+    const content = (() => {
+      switch (activeTab) {
+        case 'dashboard':
+          return <DashboardHome />
+        case 'keys-tracking':
+          return <KeysTracking />
+        case 'users-management':
+          return <UsersManagement />
+        case 'manage-keys':
+          return <ManageRegisteredRFID />
+        case 'schedule':
+          return <Schedule />
+        case 'system-logs':
+          return (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-3xl font-bold text-gray-900">System Logs</h2>
+                <p className="text-gray-600 mt-1">View system activity and audit logs</p>
+              </div>
+              <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
+                <div className="text-center">
+                  <div className="w-16 h-16 bg-gradient-to-r from-green-500 to-teal-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-xl font-semibold text-gray-900 mb-2">System Logs</h3>
+                  <p className="text-gray-600">Monitor system activity, user actions, and security events.</p>
                 </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">System Logs</h3>
-                <p className="text-gray-600">Monitor system activity, user actions, and security events.</p>
               </div>
             </div>
-          </div>
-        )
-      case 'emergency-unlock':
-        return (
-          <EmergencyUnlock />
-        )
-      case 'about':
-        return (
-          <About />
-        )
-      default:
-        return null
-    }
+          )
+        case 'emergency-unlock':
+          return <EmergencyUnlock />
+        case 'about':
+          return <About />
+        default:
+          return null
+      }
+    })()
+
+    return (
+      <div className="space-y-6">
+        {activeTab !== 'dashboard' && <DashboardHeader />}
+        {content}
+      </div>
+    )
   }
 
   return (

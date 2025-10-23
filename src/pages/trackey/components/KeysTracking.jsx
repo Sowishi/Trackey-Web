@@ -23,6 +23,8 @@ const KeysTracking = () => {
   const [loadingAccess, setLoadingAccess] = useState(false)
   const [users, setUsers] = useState([])
   const [currentKeyUser, setCurrentKeyUser] = useState(null)
+  const [showAllKeys, setShowAllKeys] = useState(false)
+  const [allKeysLocations, setAllKeysLocations] = useState([])
 
   // Firebase Realtime Database reference
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
@@ -374,6 +376,58 @@ const KeysTracking = () => {
     setRefreshInterval(interval);
   }
 
+  const handleShowAllKeys = async () => {
+    setShowAllKeys(true);
+    setShowMiniBrowser(true);
+    setMapError(false);
+    setMapLoading(true);
+    setLocationLoading(true);
+    setLocationError(null);
+    setAllKeysLocations([]);
+    setSelectedKey(null);
+    setDeviceLocation(null);
+    setCurrentKeyUser(null);
+
+    try {
+      const locations = [];
+      
+      // Fetch locations for all 12 keys
+      for (let keyNumber = 1; keyNumber <= 12; keyNumber++) {
+        const slotKey = `slot${keyNumber}`;
+        const deviceId = keysData[slotKey];
+        
+        if (deviceId && deviceId !== 0 && deviceId !== null) {
+          try {
+            const locationData = await fetchDeviceLocation(deviceId, false);
+            if (locationData && locationData.latitude && locationData.longitude) {
+              locations.push({
+                keyNumber,
+                latitude: locationData.latitude,
+                longitude: locationData.longitude,
+                deviceName: locationData.deviceName || `Device ${keyNumber}`,
+                battery: locationData.battery,
+                speed: locationData.speed,
+                status: locationData.status,
+                positionTime: locationData.positionTime
+              });
+            }
+          } catch (error) {
+            console.error(`Error fetching location for key ${keyNumber}:`, error);
+          }
+        }
+      }
+      
+      setAllKeysLocations(locations);
+      
+    } catch (error) {
+      console.error('Error fetching all keys locations:', error);
+      setLocationError('Failed to load some key locations');
+    } finally {
+      setLocationLoading(false);
+      setMapLoading(false);
+    }
+  };
+
   const handleCloseMap = () => {
     // Clear refresh interval when closing map
     if (refreshInterval) {
@@ -389,6 +443,8 @@ const KeysTracking = () => {
     setLocationError(null);
     setLocationLoading(false);
     setCurrentKeyUser(null);
+    setShowAllKeys(false);
+    setAllKeysLocations([]);
   }
 
   // Cleanup intervals on component unmount
@@ -414,6 +470,15 @@ const KeysTracking = () => {
             <p className="text-gray-600 mt-1">Monitor and manage your key inventory</p>
           </div>
           <div className="flex items-center space-x-3">
+            <button
+              onClick={handleShowAllKeys}
+              className="bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-6 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+              </svg>
+              <span className="text-sm font-medium">Show All Keys</span>
+            </button>
             <div className="bg-red-500 px-4 py-2 rounded-lg shadow-md">
               <span className="text-sm font-medium text-white">Live</span>
             </div>
@@ -587,7 +652,48 @@ const KeysTracking = () => {
           
             {/* Map Container */}
             <div className="w-full h-full">
-              {locationLoading && (!deviceLocation || !deviceLocation.latitude || !deviceLocation.longitude) ? (
+              {showAllKeys ? (
+                // Show all keys on map
+                locationLoading ? (
+                  <div className="flex items-center justify-center bg-gray-100 h-full">
+                    <div className="text-center">
+                      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+                      <p className="text-lg font-semibold text-gray-700">Loading All Keys...</p>
+                      <p className="text-sm text-gray-500">Fetching locations for all 12 keys</p>
+                    </div>
+                  </div>
+                ) : allKeysLocations.length > 0 ? (
+                  <div className="w-full h-full bg-gray-100 rounded-lg flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="w-16 h-16 bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                        </svg>
+                      </div>
+                      <h3 className="text-xl font-semibold text-gray-900 mb-2">All Keys Map View</h3>
+                      <p className="text-gray-600 mb-4">Found {allKeysLocations.length} active key locations</p>
+                      <div className="grid grid-cols-2 gap-2 max-w-md mx-auto">
+                        {allKeysLocations.map((key) => (
+                          <div key={key.keyNumber} className="bg-white p-3 rounded-lg shadow-sm border">
+                            <div className="flex items-center space-x-2">
+                              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                              <span className="text-sm font-medium">Key {key.keyNumber}</span>
+                            </div>
+                            <p className="text-xs text-gray-500 mt-1">{key.deviceName}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center bg-gray-100 h-full">
+                    <div className="text-center">
+                      <p className="text-lg font-semibold text-gray-700">No Active Keys Found</p>
+                      <p className="text-sm text-gray-500">No keys with valid locations available</p>
+                    </div>
+                  </div>
+                )
+              ) : locationLoading && (!deviceLocation || !deviceLocation.latitude || !deviceLocation.longitude) ? (
                 <div className="flex items-center justify-center bg-gray-100 h-full">
                   <div className="text-center">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-red-500 mx-auto mb-4"></div>

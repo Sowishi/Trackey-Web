@@ -568,7 +568,7 @@ const KeysTracking = () => {
               </svg>
               <span className="text-sm font-medium">Show All Keys</span>
             </button>
-
+    
             <div className="bg-red-500 px-4 py-2 rounded-lg shadow-md">
               <span className="text-sm font-medium text-white">Live</span>
             </div>

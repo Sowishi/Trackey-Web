@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { ref, onValue, off } from 'firebase/database'
 import { database } from '../../../../firebase'
 import MapComponent from './MapComponent'
+import MultiKeyMapComponent from './MultiKeyMapComponent'
 
 const KeysTracking = () => {
   const [selectedKey, setSelectedKey] = useState(null)
@@ -625,7 +626,7 @@ const KeysTracking = () => {
       </div>
 
       {/* Map Modal */}
-      {selectedKey && (
+      {(selectedKey || showAllKeys) && (
         <div className="fixed inset-0 bg-black z-50">
           {/* Close Button */}
           <button
@@ -636,6 +637,28 @@ const KeysTracking = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+
+          {/* Map Header */}
+          {showAllKeys && (
+            <div className="absolute top-4 left-4 z-10 bg-white/90 hover:bg-white text-gray-800 rounded-lg px-4 py-3 shadow-lg transition-all duration-200">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                  <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900">All Keys Map</h3>
+                  <p className="text-sm text-gray-600">
+                    {allKeysLocations.length > 0 
+                      ? `Showing ${allKeysLocations.length} active keys` 
+                      : 'Loading key locations...'
+                    }
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
 
           {/* Auto Refresh Countdown */}
@@ -653,7 +676,7 @@ const KeysTracking = () => {
             {/* Map Container */}
             <div className="w-full h-full">
               {showAllKeys ? (
-                // Show all keys on map
+                // Show all keys on full-screen map
                 locationLoading ? (
                   <div className="flex items-center justify-center bg-gray-100 h-full">
                     <div className="text-center">
@@ -663,28 +686,10 @@ const KeysTracking = () => {
                     </div>
                   </div>
                 ) : allKeysLocations.length > 0 ? (
-                  <div className="w-full h-full bg-gray-100 rounded-lg flex items-center justify-center">
-                    <div className="text-center">
-                      <div className="w-16 h-16 bg-blue-500 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                        <svg className="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                        </svg>
-                      </div>
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">All Keys Map View</h3>
-                      <p className="text-gray-600 mb-4">Found {allKeysLocations.length} active key locations</p>
-                      <div className="grid grid-cols-2 gap-2 max-w-md mx-auto">
-                        {allKeysLocations.map((key) => (
-                          <div key={key.keyNumber} className="bg-white p-3 rounded-lg shadow-sm border">
-                            <div className="flex items-center space-x-2">
-                              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
-                              <span className="text-sm font-medium">Key {key.keyNumber}</span>
-                            </div>
-                            <p className="text-xs text-gray-500 mt-1">{key.deviceName}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
+                  <MultiKeyMapComponent
+                    keysData={allKeysLocations}
+                    className="w-full h-full"
+                  />
                 ) : (
                   <div className="flex items-center justify-center bg-gray-100 h-full">
                     <div className="text-center">

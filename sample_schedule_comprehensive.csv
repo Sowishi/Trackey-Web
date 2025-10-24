@@ -1,9 +1,9 @@
 Start Time,End Time,Repeating Days,Room/Slot
-12:00 PM,1:00 PM,Monday Tuesday Thursday,Room 1
+12:00 PM,1:00 PM,Monday Tuesday Thursday,Key 1
 14:00,15:00,Wednesday Friday,Key 2
-9:00 AM,10:00 AM,Mon Wed Fri,Room 3
-4:00 PM,5:00 PM,Tue Thu Sat,Slot 4
+9:00 AM,10:00 AM,Mon Wed Fri,Key 3
+4:00 PM,5:00 PM,Tue Thu Sat,Key 4
 18:00,19:00,M T W TH F,Key 5
-8:00 AM,9:00 AM,Sat Sun,Weekend Room
-11:30 AM,12:30 PM,Monday,Morning Room
-3:30 PM,4:30 PM,Tuesday Thursday,Afternoon Room
+8:00 AM,9:00 AM,Sat Sun,Key 6
+11:30 AM,12:30 PM,Monday,Key 7
+3:30 PM,4:30 PM,Tuesday Thursday,Key 8

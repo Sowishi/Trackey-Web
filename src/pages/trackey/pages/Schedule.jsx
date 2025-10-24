@@ -45,6 +45,9 @@ const Schedule = () => {
   const [showPreviewModal, setShowPreviewModal] = useState(false)
   const [parsingError, setParsingError] = useState('')
   const [isParsing, setIsParsing] = useState(false)
+  const [importResults, setImportResults] = useState([])
+  const [isImporting, setIsImporting] = useState(false)
+  const [showImportResults, setShowImportResults] = useState(false)
 
   // Convert military time to 12-hour format with AM/PM
   const convertTo12Hour = (militaryTime) => {
@@ -256,6 +259,210 @@ const Schedule = () => {
     }
   };
 
+  // Find key number by room/slot name
+  const findKeyNumber = (roomSlotName) => {
+    if (!roomSlotName) return null;
+    
+    const name = roomSlotName.toString().toLowerCase().trim();
+    
+    // Check if it's a direct key number (e.g., "Key 1", "1", "Key1")
+    const keyMatch = name.match(/key\s*(\d+)|^(\d+)$/);
+    if (keyMatch) {
+      const keyNum = parseInt(keyMatch[1] || keyMatch[2]);
+      if (keyNum >= 1 && keyNum <= 12) {
+        return keyNum;
+      }
+    }
+    
+    // Check if it matches any key names
+    for (let i = 1; i <= 12; i++) {
+      const keyName = keyNames[`key${i}`];
+      if (keyName && keyName.toLowerCase().trim() === name) {
+        return i;
+      }
+    }
+    
+    // Check if it matches slot names (e.g., "Room 1", "Slot 1")
+    const slotMatch = name.match(/(room|slot)\s*(\d+)/);
+    if (slotMatch) {
+      const slotNum = parseInt(slotMatch[2]);
+      if (slotNum >= 1 && slotNum <= 12) {
+        return slotNum;
+      }
+    }
+    
+    return null;
+  };
+
+  // Check for schedule overlaps
+  const checkScheduleOverlap = async (keyNumber, startTime, endTime, days) => {
+    try {
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules');
+      const snapshot = await new Promise((resolve, reject) => {
+        onValue(schedulesRef, resolve, reject, { onlyOnce: true });
+      });
+      
+      const data = snapshot.val();
+      if (!data) return { hasOverlap: false, conflicts: [] };
+      
+      const conflicts = [];
+      const startMinutes = timeToMinutes(startTime);
+      const endMinutes = timeToMinutes(endTime);
+      
+      // Convert days to integers for comparison
+      const dayIntegers = days.map(day => convertDayToInteger(day));
+      
+      Object.entries(data).forEach(([userRfid, userSchedules]) => {
+        if (userSchedules) {
+          // Handle both old format (single schedule) and new format (multiple schedules)
+          const schedules = Array.isArray(userSchedules) 
+            ? userSchedules 
+            : Object.values(userSchedules);
+          
+          schedules.forEach(schedule => {
+            if (schedule && schedule.key === keyNumber) {
+              const existingDays = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
+              
+              // Check if any days overlap
+              const hasDayOverlap = dayIntegers.some(day => existingDays.includes(day));
+              
+              if (hasDayOverlap) {
+                const existingStart = timeToMinutes(formatTimeFromStorage(schedule.start));
+                const existingEnd = timeToMinutes(formatTimeFromStorage(schedule.end));
+                
+                // Check for time overlap
+                if ((startMinutes < existingEnd && endMinutes > existingStart)) {
+                  conflicts.push({
+                    userRfid,
+                    userName: users.find(u => u.rfid === userRfid || u.id === userRfid)?.name || `RFID: ${userRfid}`,
+                    startTime: formatTimeFromStorage(schedule.start),
+                    endTime: formatTimeFromStorage(schedule.end),
+                    days: existingDays.map(d => convertIntegerToDay(d))
+                  });
+                }
+              }
+            }
+          });
+        }
+      });
+      
+      return {
+        hasOverlap: conflicts.length > 0,
+        conflicts
+      };
+    } catch (error) {
+      console.error('Error checking schedule overlap:', error);
+      return { hasOverlap: false, conflicts: [] };
+    }
+  };
+
+  // Convert time to minutes for easier comparison
+  const timeToMinutes = (timeStr) => {
+    const [hours, minutes] = timeStr.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  // Import schedules from Excel data
+  const importSchedules = async () => {
+    if (!selectedUser || excelData.length === 0) {
+      alert('Please select a user and ensure Excel data is loaded');
+      return;
+    }
+
+    setIsImporting(true);
+    setImportResults([]);
+    
+    const results = [];
+    const selectedUserData = users.find(u => u.id === selectedUser || u.rfid === selectedUser);
+    
+    if (!selectedUserData) {
+      alert('Selected user not found');
+      setIsImporting(false);
+      return;
+    }
+
+    for (let i = 0; i < excelData.length; i++) {
+      const schedule = excelData[i];
+      const result = {
+        row: schedule.originalRow,
+        room: schedule.room,
+        startTime: schedule.startTime,
+        endTime: schedule.endTime,
+        days: schedule.days,
+        status: 'pending',
+        message: '',
+        keyNumber: null,
+        conflicts: []
+      };
+
+      try {
+        // Find key number
+        const keyNumber = findKeyNumber(schedule.room);
+        if (!keyNumber) {
+          result.status = 'error';
+          result.message = `No matching key found for "${schedule.room}"`;
+          results.push(result);
+          continue;
+        }
+
+        result.keyNumber = keyNumber;
+
+        // Check for overlaps
+        const overlapCheck = await checkScheduleOverlap(
+          keyNumber,
+          schedule.startTime,
+          schedule.endTime,
+          schedule.days
+        );
+
+        if (overlapCheck.hasOverlap) {
+          result.status = 'conflict';
+          result.message = `Schedule conflicts with existing schedules`;
+          result.conflicts = overlapCheck.conflicts;
+          results.push(result);
+          continue;
+        }
+
+        // Create schedule
+        const dayIntegers = schedule.days.map(day => convertDayToInteger(day));
+        const schedulePayload = {
+          key: keyNumber,
+          start: parseInt(schedule.startTime.replace(':', '')),
+          end: parseInt(schedule.endTime.replace(':', '')),
+          name_of_day: dayIntegers.join(',')
+        };
+
+        // Save to Firebase - use push to create unique schedule entries
+        const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${selectedUserData.rfid || selectedUserData.id}`);
+        const newScheduleRef = push(userSchedulesRef);
+        await set(newScheduleRef, schedulePayload);
+
+        // Update key slot with start time
+        const keySlotRef = ref(database, `CNSHS-TRACKEY/keyslot/${keyNumber}`);
+        const timeIn1400Format = schedule.startTime.replace(':', '');
+        await set(keySlotRef, timeIn1400Format);
+
+        // Log the schedule creation
+        const dayNames = schedule.days.map(day => day.charAt(0).toUpperCase() + day.slice(1)).join(', ');
+        const timeRange = `${schedule.startTime} - ${schedule.endTime}`;
+        await quickLog.scheduleCreated(keyNumber, selectedUserData.name, dayNames, timeRange, 'Admin');
+
+        result.status = 'success';
+        result.message = `Schedule created successfully for Key ${keyNumber}`;
+
+      } catch (error) {
+        result.status = 'error';
+        result.message = `Error: ${error.message}`;
+      }
+
+      results.push(result);
+    }
+
+    setImportResults(results);
+    setIsImporting(false);
+    setShowImportResults(true);
+  };
+
   // Firebase Realtime Database references
   const keysRef = ref(database, 'CNSHS-TRACKEY/keys')
   const keyNamesRef = ref(database, 'CNSHS-TRACKEY/keyNames')
@@ -266,7 +473,7 @@ const Schedule = () => {
     setViewingKeySchedules([])
     
     try {
-      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules')
       
       const unsubscribe = onValue(schedulesRef, (snapshot) => {
         const data = snapshot.val()
@@ -274,16 +481,25 @@ const Schedule = () => {
         
         if (data) {
           // Iterate through all user schedules
-          Object.entries(data).forEach(([userRfid, schedule]) => {
-            if (schedule && schedule.key === keyNumber) {
-              // Find user name from users array
-              const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
-              const userName = user ? user.name : `RFID: ${userRfid}`
+          Object.entries(data).forEach(([userRfid, userSchedules]) => {
+            if (userSchedules) {
+              // Handle both old format (single schedule) and new format (multiple schedules)
+              const schedules = Array.isArray(userSchedules) 
+                ? userSchedules 
+                : Object.values(userSchedules);
               
-              keySchedules.push({
-                userRfid,
-                userName,
-                ...schedule
+              schedules.forEach(schedule => {
+                if (schedule && schedule.key === keyNumber) {
+                  // Find user name from users array
+                  const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
+                  const userName = user ? user.name : `RFID: ${userRfid}`
+                  
+                  keySchedules.push({
+                    userRfid,
+                    userName,
+                    ...schedule
+                  })
+                }
               })
             }
           })
@@ -538,23 +754,51 @@ const Schedule = () => {
     setDeleting(true)
     
     try {
-      // Delete the schedule from Firebase
-      const userScheduleRef = ref(database, `CNSHS-TRACKEY/schedule/${scheduleToDelete.userRfid}`)
-      await set(userScheduleRef, null) // Setting to null deletes the entry
+      // Delete the specific schedule from Firebase
+      // We need to find the specific schedule ID to delete
+      const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleToDelete.userRfid}`)
       
-      console.log('Schedule deleted successfully:', scheduleToDelete)
+      // Get all schedules for this user to find the matching one
+      const snapshot = await new Promise((resolve, reject) => {
+        onValue(userSchedulesRef, resolve, reject, { onlyOnce: true });
+      });
       
-      // Log the schedule deletion
-      await quickLog.scheduleDeleted(scheduleToDelete.key, scheduleToDelete.userName, 'Admin');
-      
-      // Refresh the schedules for the current key
-      await fetchSchedulesForKey(viewingKeyNumber)
-      
-      // Close the confirmation modal
-      setShowDeleteConfirmModal(false)
-      setScheduleToDelete(null)
-      
-      alert('Schedule deleted successfully!')
+      const userSchedules = snapshot.val();
+      if (userSchedules) {
+        // Find the schedule that matches our criteria
+        const schedules = Object.values(userSchedules);
+        const scheduleToDeleteId = Object.keys(userSchedules).find(scheduleId => {
+          const schedule = userSchedules[scheduleId];
+          return schedule && 
+                 schedule.key === scheduleToDelete.key &&
+                 schedule.start === scheduleToDelete.start &&
+                 schedule.end === scheduleToDelete.end &&
+                 schedule.name_of_day === scheduleToDelete.name_of_day;
+        });
+        
+        if (scheduleToDeleteId) {
+          const specificScheduleRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleToDelete.userRfid}/${scheduleToDeleteId}`)
+          await set(specificScheduleRef, null) // Setting to null deletes the entry
+          
+          console.log('Schedule deleted successfully:', scheduleToDelete)
+          
+          // Log the schedule deletion
+          await quickLog.scheduleDeleted(scheduleToDelete.key, scheduleToDelete.userName, 'Admin');
+          
+          // Refresh the schedules for the current key
+          await fetchSchedulesForKey(viewingKeyNumber)
+          
+          // Close the confirmation modal
+          setShowDeleteConfirmModal(false)
+          setScheduleToDelete(null)
+          
+          alert('Schedule deleted successfully!')
+        } else {
+          alert('Schedule not found for deletion')
+        }
+      } else {
+        alert('No schedules found for this user')
+      }
     } catch (error) {
       console.error('Error deleting schedule:', error)
       alert(`Error deleting schedule: ${error.message}`)
@@ -621,12 +865,12 @@ const Schedule = () => {
     
     try {
       // Save to Firebase Realtime Database with new path and format using RFID
-      const userScheduleRef = ref(database, `CNSHS-TRACKEY/schedule/${scheduleData.userRfid}`)
+      const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleData.userRfid}`)
       
       // Convert selected days to integers (0=Monday, 1=Tuesday, etc.)
       const dayIntegers = selectedDays.map(day => convertDayToInteger(day));
       
-      // Create schedule data with the specified format: user_rfid : {key,start,end,name_of_day}
+      // Create schedule data with the specified format: {key,start,end,name_of_day}
       const schedulePayload = {
         key: selectedKey,
         start: parseInt(scheduleData.startTime.replace(':', '')), // Convert 19:00 to integer 1900
@@ -634,8 +878,9 @@ const Schedule = () => {
         name_of_day: dayIntegers.join(',') // Convert array to comma-separated string: "0,2,4"
       };
 
-      // Save schedule for this user
-      await set(userScheduleRef, schedulePayload);
+      // Save schedule for this user using push to create unique entries
+      const newScheduleRef = push(userSchedulesRef);
+      await set(newScheduleRef, schedulePayload);
       console.log('Schedule saved successfully to Firebase:', schedulePayload);
       
       // Update the key slot with the start time in 1400 format
@@ -1556,48 +1801,76 @@ const Schedule = () => {
                         </tr>
                       </thead>
                       <tbody className="bg-white divide-y divide-gray-200">
-                        {excelData.map((schedule, index) => (
-                          <tr key={index} className="hover:bg-gray-50">
-                            <td className="px-4 py-3 text-sm text-gray-900">{schedule.originalRow}</td>
-                            <td className="px-4 py-3 text-sm text-gray-900">
-                              <div className="flex flex-col">
-                                <span className="font-medium">{schedule.startTime}</span>
-                                <span className="text-xs text-gray-500">
-                                  ({convertTo12Hour(schedule.startTime)})
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-gray-900">
-                              <div className="flex flex-col">
-                                <span className="font-medium">{schedule.endTime}</span>
-                                <span className="text-xs text-gray-500">
-                                  ({convertTo12Hour(schedule.endTime)})
-                                </span>
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-gray-900">
-                              <div className="flex flex-wrap gap-1">
-                                {schedule.days.map((day, dayIndex) => (
-                                  <span
-                                    key={dayIndex}
-                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
-                                  >
-                                    {day.charAt(0).toUpperCase() + day.slice(1)}
+                        {excelData.map((schedule, index) => {
+                          const keyNumber = findKeyNumber(schedule.room);
+                          const keyName = keyNumber ? keyNames[`key${keyNumber}`] : null;
+                          
+                          return (
+                            <tr key={index} className="hover:bg-gray-50">
+                              <td className="px-4 py-3 text-sm text-gray-900">{schedule.originalRow}</td>
+                              <td className="px-4 py-3 text-sm text-gray-900">
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{schedule.startTime}</span>
+                                  <span className="text-xs text-gray-500">
+                                    ({convertTo12Hour(schedule.startTime)})
                                   </span>
-                                ))}
-                              </div>
-                            </td>
-                            <td className="px-4 py-3 text-sm text-gray-900 font-medium">{schedule.room}</td>
-                            <td className="px-4 py-3 text-sm">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                                <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                                </svg>
-                                Valid
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900">
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{schedule.endTime}</span>
+                                  <span className="text-xs text-gray-500">
+                                    ({convertTo12Hour(schedule.endTime)})
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900">
+                                <div className="flex flex-wrap gap-1">
+                                  {schedule.days.map((day, dayIndex) => (
+                                    <span
+                                      key={dayIndex}
+                                      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                                    >
+                                      {day.charAt(0).toUpperCase() + day.slice(1)}
+                                    </span>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-sm text-gray-900">
+                                <div className="flex flex-col">
+                                  <span className="font-medium">{schedule.room}</span>
+                                  {keyNumber ? (
+                                    <span className="text-xs text-green-600">
+                                      → Key {keyNumber}
+                                      {keyName && ` (${keyName})`}
+                                    </span>
+                                  ) : (
+                                    <span className="text-xs text-red-600">
+                                      No matching key found
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-4 py-3 text-sm">
+                                {keyNumber ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                    </svg>
+                                    Ready
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                    <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                    </svg>
+                                    Error
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>
@@ -1637,17 +1910,216 @@ const Schedule = () => {
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  // TODO: Implement actual import logic
-                  alert('Import functionality will be implemented in the next step')
-                }}
-                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg flex items-center space-x-2"
+                onClick={importSchedules}
+                disabled={isImporting || excelData.some(schedule => !findKeyNumber(schedule.room))}
+                className="px-6 py-2 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors duration-200 shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-                </svg>
-                <span>Import Schedules</span>
+                {isImporting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    <span>Importing...</span>
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                    </svg>
+                    <span>Import Schedules</span>
+                  </>
+                )}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import Results Modal */}
+      {showImportResults && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] overflow-hidden">
+            {/* Header */}
+            <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-bold text-white">Import Results</h3>
+                <button
+                  onClick={() => {
+                    setShowImportResults(false)
+                    setImportResults([])
+                    setShowPreviewModal(false)
+                    setExcelData([])
+                    setShowCsvImportModal(false)
+                    setCsvFile(null)
+                    setCsvFileName('')
+                    setSelectedUser('')
+                  }}
+                  className="text-white hover:text-gray-200 transition-colors duration-200"
+                >
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+              <div className="space-y-6">
+                {/* Summary */}
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                  <h4 className="text-lg font-semibold text-gray-900 mb-3">Import Summary</h4>
+                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                      <span className="text-gray-700">
+                        Successful: {importResults.filter(r => r.status === 'success').length}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                      <span className="text-gray-700">
+                        Conflicts: {importResults.filter(r => r.status === 'conflict').length}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                      <span className="text-gray-700">
+                        Errors: {importResults.filter(r => r.status === 'error').length}
+                      </span>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <div className="w-3 h-3 bg-gray-400 rounded-full"></div>
+                      <span className="text-gray-700">
+                        Total: {importResults.length}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Results Table */}
+                <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
+                  <div className="bg-gray-50 px-4 py-3 border-b border-gray-200">
+                    <h5 className="text-sm font-medium text-gray-900">Detailed Results</h5>
+                    <p className="text-xs text-gray-500 mt-1">Review the results of each schedule import</p>
+                  </div>
+                  
+                  <div className="overflow-x-auto">
+                    <table className="min-w-full divide-y divide-gray-200">
+                      <thead className="bg-gray-50">
+                        <tr>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Row</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room/Slot</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Days</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Message</th>
+                        </tr>
+                      </thead>
+                      <tbody className="bg-white divide-y divide-gray-200">
+                        {importResults.map((result, index) => (
+                          <tr key={index} className="hover:bg-gray-50">
+                            <td className="px-4 py-3 text-sm text-gray-900">{result.row}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900 font-medium">{result.room}</td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {result.keyNumber ? `Key ${result.keyNumber}` : '-'}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              {result.startTime} - {result.endTime}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              <div className="flex flex-wrap gap-1">
+                                {result.days.map((day, dayIndex) => (
+                                  <span
+                                    key={dayIndex}
+                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800"
+                                  >
+                                    {day.charAt(0).toUpperCase() + day.slice(1)}
+                                  </span>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-sm">
+                              {result.status === 'success' && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                  <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                  Success
+                                </span>
+                              )}
+                              {result.status === 'conflict' && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                  <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                                  </svg>
+                                  Conflict
+                                </span>
+                              )}
+                              {result.status === 'error' && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                  <svg className="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                  </svg>
+                                  Error
+                                </span>
+                              )}
+                            </td>
+                            <td className="px-4 py-3 text-sm text-gray-900">
+                              <div className="max-w-xs">
+                                <p className="truncate">{result.message}</p>
+                                {result.conflicts && result.conflicts.length > 0 && (
+                                  <div className="mt-1 text-xs text-yellow-700">
+                                    Conflicts with: {result.conflicts.map(c => c.userName).join(', ')}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                  <div className="text-sm text-gray-600">
+                    {importResults.filter(r => r.status === 'success').length > 0 && (
+                      <span className="text-green-600 font-medium">
+                        {importResults.filter(r => r.status === 'success').length} schedule(s) imported successfully!
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex space-x-3">
+                    <button
+                      onClick={() => {
+                        setShowImportResults(false)
+                        setImportResults([])
+                        setShowPreviewModal(false)
+                        setExcelData([])
+                        setShowCsvImportModal(false)
+                        setCsvFile(null)
+                        setCsvFileName('')
+                        setSelectedUser('')
+                      }}
+                      className="px-4 py-2 text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 border border-gray-300 rounded-lg transition-colors duration-200"
+                    >
+                      Close
+                    </button>
+                    {importResults.some(r => r.status === 'conflict') && (
+                      <button
+                        onClick={() => {
+                          // TODO: Implement conflict resolution
+                          alert('Conflict resolution feature will be implemented in the next step')
+                        }}
+                        className="px-4 py-2 text-sm font-medium text-white bg-yellow-600 hover:bg-yellow-700 rounded-lg transition-colors duration-200"
+                      >
+                        Resolve Conflicts
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

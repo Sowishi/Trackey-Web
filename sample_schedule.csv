@@ -1,0 +1,7 @@
+Start Time,End Time,Repeating Days,Room/Slot
+12:00:00 PM,1:00:00 PM,M T TH,Room 1
+2:00:00 PM,3:00:00 PM,W F,Key 2
+9:00:00 AM,10:00:00 AM,M W F,Room 3
+4:00:00 PM,5:00:00 PM,T TH S,Slot 4
+6:00:00 PM,7:00:00 PM,M T W TH F,Key 5
+8:00:00 AM,9:00:00 AM,S SU,Weekend Room

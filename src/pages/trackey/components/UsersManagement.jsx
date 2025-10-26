@@ -7,6 +7,8 @@ import { quickLog } from '../utils/logger'
 
 const UsersManagement = () => {
   const [users, setUsers] = useState([])
+  const [filteredUsers, setFilteredUsers] = useState([])
+  const [searchTerm, setSearchTerm] = useState('')
   const [showModal, setShowModal] = useState(false)
   const [editingUser, setEditingUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -65,11 +67,13 @@ const UsersManagement = () => {
       try {
         const data = snapshot.val()
         if (data) {
-          // Convert Firebase object to array with keys
+          // Convert Firebase object to array with keys and add creation timestamp
           const usersArray = Object.keys(data).map(key => ({
             id: key,
-            ...data[key]
+            ...data[key],
           }))
+          // Sort by latest creation first (newest first)
+          usersArray.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
           setUsers(usersArray)
         } else {
           setUsers([])
@@ -91,6 +95,22 @@ const UsersManagement = () => {
       off(usersRef, 'value', unsubscribe)
     }
   }, [])
+
+  // Filter users based on search term
+  useEffect(() => {
+    if (!searchTerm.trim()) {
+      setFilteredUsers(users)
+    } else {
+      const filtered = users.filter(user => 
+        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.position.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        user.gender.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (user.rfid && user.rfid.toLowerCase().includes(searchTerm.toLowerCase()))
+      )
+      setFilteredUsers(filtered)
+    }
+  }, [users, searchTerm])
 
   // RFID enrollment listener
   useEffect(() => {
@@ -173,9 +193,13 @@ const UsersManagement = () => {
         // Log user update
         await quickLog.userUpdated(formData.name, 'Admin');
       } else {
-        // Add new user
+        // Add new user with creation timestamp
         const newUserRef = push(usersRef)
-        await set(newUserRef, formData)
+        const userDataWithTimestamp = {
+          ...formData,
+          createdAt: new Date().toISOString()
+        }
+        await set(newUserRef, userDataWithTimestamp)
         
         // Add RFID to rfidList if provided
         if (formData.rfid) {
@@ -292,6 +316,42 @@ const UsersManagement = () => {
         </button>
       </div>
 
+      {/* Search Bar */}
+      <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6">
+        <div className="flex items-center space-x-4">
+          <div className="flex-1 relative">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg className="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-xl placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+              placeholder="Search users by name, email, position, gender, or RFID..."
+            />
+          </div>
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="px-4 py-3 text-sm font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors duration-200 flex items-center space-x-2"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+              <span>Clear</span>
+            </button>
+          )}
+        </div>
+        {searchTerm && (
+          <div className="mt-3 text-sm text-gray-600">
+            Found {filteredUsers.length} user{filteredUsers.length !== 1 ? 's' : ''} matching "{searchTerm}"
+          </div>
+        )}
+      </div>
+
       {/* Error Message */}
       {error && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
@@ -321,8 +381,8 @@ const UsersManagement = () => {
               </svg>
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-600">Total Users</p>
-              <p className="text-2xl font-bold text-gray-900">{users.length}</p>
+              <p className="text-sm font-medium text-gray-600">{searchTerm ? 'Filtered Users' : 'Total Users'}</p>
+              <p className="text-2xl font-bold text-gray-900">{searchTerm ? filteredUsers.length : users.length}</p>
             </div>
           </div>
         </div>
@@ -372,15 +432,19 @@ const UsersManagement = () => {
             <h3 className="text-lg font-medium text-gray-900 mb-2">Loading users...</h3>
             <p className="text-gray-600">Please wait while we fetch the data.</p>
           </div>
-        ) : users.length === 0 ? (
+        ) : filteredUsers.length === 0 ? (
           <div className="p-8 text-center">
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z" />
               </svg>
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No users found</h3>
-            <p className="text-gray-600 mb-4">Get started by adding your first user.</p>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              {searchTerm ? 'No users found matching your search' : 'No users found'}
+            </h3>
+            <p className="text-gray-600 mb-4">
+              {searchTerm ? 'Try adjusting your search terms' : 'Get started by adding your first user.'}
+            </p>
             <button
               onClick={handleAddNew}
               className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg font-medium transition-colors"
@@ -402,7 +466,7 @@ const UsersManagement = () => {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {users.map((user) => (
+                {filteredUsers.map((user) => (
                   <tr key={user.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">

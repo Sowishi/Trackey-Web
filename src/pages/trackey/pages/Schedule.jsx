@@ -15,6 +15,8 @@ const Schedule = () => {
   const [usersError, setUsersError] = useState(null)
   const [scheduleData, setScheduleData] = useState({
     userRfid: '',
+    currentHolderName: '',
+    rfid: '',
     days: {
       monday: false,
       tuesday: false,
@@ -429,12 +431,14 @@ const Schedule = () => {
           key: keyNumber,
           start: parseInt(schedule.startTime.replace(':', '')),
           end: parseInt(schedule.endTime.replace(':', '')),
-          name_of_day: dayIntegers.join(',')
+          name_of_day: dayIntegers.join(','),
+          currentHolderName: selectedUserData.name,
+          rfid: selectedUserData.rfid || selectedUserData.id
         };
 
         // Save to Firebase - use push to create unique schedule entries
-        const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${selectedUserData.rfid || selectedUserData.id}`);
-        const newScheduleRef = push(userSchedulesRef);
+        const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules');
+        const newScheduleRef = push(schedulesRef);
         await set(newScheduleRef, schedulePayload);
 
         // Update key slot with start time
@@ -865,21 +869,23 @@ const Schedule = () => {
     
     try {
       // Save to Firebase Realtime Database with new path and format using RFID
-      const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleData.userRfid}`)
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules')
       
       // Convert selected days to integers (0=Monday, 1=Tuesday, etc.)
       const dayIntegers = selectedDays.map(day => convertDayToInteger(day));
       
-      // Create schedule data with the specified format: {key,start,end,name_of_day}
+      // Create schedule data with the specified format: {key,start,end,name_of_day,currentHolderName,rfid}
       const schedulePayload = {
         key: selectedKey,
         start: parseInt(scheduleData.startTime.replace(':', '')), // Convert 19:00 to integer 1900
         end: parseInt(scheduleData.endTime.replace(':', '')), // Convert 20:00 to integer 2000
-        name_of_day: dayIntegers.join(',') // Convert array to comma-separated string: "0,2,4"
+        name_of_day: dayIntegers.join(','), // Convert array to comma-separated string: "0,2,4"
+        currentHolderName: scheduleData.currentHolderName,
+        rfid: scheduleData.rfid
       };
 
       // Save schedule for this user using push to create unique entries
-      const newScheduleRef = push(userSchedulesRef);
+      const newScheduleRef = push(schedulesRef);
       await set(newScheduleRef, schedulePayload);
       console.log('Schedule saved successfully to Firebase:', schedulePayload);
       

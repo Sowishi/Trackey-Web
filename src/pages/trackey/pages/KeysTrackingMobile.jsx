@@ -286,7 +286,7 @@ const KeysTrackingMobile = () => {
 
     try {
       const response = await fetch(
-        `https://web-production-c3c9d.up.railway.app/get-device-location?id=${deviceId}&password=123456`
+        `https://gps-python-tracker-production.up.railway.app/get-device-location?id=${deviceId}&password=123456`
       );
       
       if (!response.ok) {

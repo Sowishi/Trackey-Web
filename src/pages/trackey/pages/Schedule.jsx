@@ -314,37 +314,30 @@ const Schedule = () => {
       // Convert days to integers for comparison
       const dayIntegers = days.map(day => convertDayToInteger(day));
       
-      Object.entries(data).forEach(([userRfid, userSchedules]) => {
-        if (userSchedules) {
-          // Handle both old format (single schedule) and new format (multiple schedules)
-          const schedules = Array.isArray(userSchedules) 
-            ? userSchedules 
-            : Object.values(userSchedules);
+      // New structure: schedules are stored directly with Firebase-generated keys
+      Object.entries(data).forEach(([scheduleId, schedule]) => {
+        if (schedule && schedule.key === keyNumber) {
+          const existingDays = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
           
-          schedules.forEach(schedule => {
-            if (schedule && schedule.key === keyNumber) {
-              const existingDays = schedule.name_of_day.split(',').map(d => parseInt(d.trim()));
-              
-              // Check if any days overlap
-              const hasDayOverlap = dayIntegers.some(day => existingDays.includes(day));
-              
-              if (hasDayOverlap) {
-                const existingStart = timeToMinutes(formatTimeFromStorage(schedule.start));
-                const existingEnd = timeToMinutes(formatTimeFromStorage(schedule.end));
-                
-                // Check for time overlap
-                if ((startMinutes < existingEnd && endMinutes > existingStart)) {
-                  conflicts.push({
-                    userRfid,
-                    userName: users.find(u => u.rfid === userRfid || u.id === userRfid)?.name || `RFID: ${userRfid}`,
-                    startTime: formatTimeFromStorage(schedule.start),
-                    endTime: formatTimeFromStorage(schedule.end),
-                    days: existingDays.map(d => convertIntegerToDay(d))
-                  });
-                }
-              }
+          // Check if any days overlap
+          const hasDayOverlap = dayIntegers.some(day => existingDays.includes(day));
+          
+          if (hasDayOverlap) {
+            const existingStart = timeToMinutes(formatTimeFromStorage(schedule.start));
+            const existingEnd = timeToMinutes(formatTimeFromStorage(schedule.end));
+            
+            // Check for time overlap
+            if ((startMinutes < existingEnd && endMinutes > existingStart)) {
+              conflicts.push({
+                scheduleId,
+                userRfid: schedule.rfid,
+                userName: schedule.currentHolderName || `RFID: ${schedule.rfid}`,
+                startTime: formatTimeFromStorage(schedule.start),
+                endTime: formatTimeFromStorage(schedule.end),
+                days: existingDays.map(d => convertIntegerToDay(d))
+              });
             }
-          });
+          }
         }
       });
       
@@ -484,26 +477,19 @@ const Schedule = () => {
         const keySchedules = []
         
         if (data) {
-          // Iterate through all user schedules
-          Object.entries(data).forEach(([userRfid, userSchedules]) => {
-            if (userSchedules) {
-              // Handle both old format (single schedule) and new format (multiple schedules)
-              const schedules = Array.isArray(userSchedules) 
-                ? userSchedules 
-                : Object.values(userSchedules);
+          // New structure: schedules are stored directly with Firebase-generated keys
+          // Each schedule has: {key, start, end, name_of_day, currentHolderName, rfid}
+          Object.entries(data).forEach(([scheduleId, schedule]) => {
+            if (schedule && schedule.key === keyNumber) {
+              // Use currentHolderName from the schedule data, fallback to finding user by rfid
+              const userName = schedule.currentHolderName || 
+                (schedule.rfid ? users.find(u => u.rfid === schedule.rfid || u.id === schedule.rfid)?.name : `RFID: ${schedule.rfid}`)
               
-              schedules.forEach(schedule => {
-                if (schedule && schedule.key === keyNumber) {
-                  // Find user name from users array
-                  const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
-                  const userName = user ? user.name : `RFID: ${userRfid}`
-                  
-                  keySchedules.push({
-                    userRfid,
-                    userName,
-                    ...schedule
-                  })
-                }
+              keySchedules.push({
+                scheduleId,
+                userRfid: schedule.rfid,
+                userName: userName || `RFID: ${schedule.rfid}`,
+                ...schedule
               })
             }
           })
@@ -758,51 +744,24 @@ const Schedule = () => {
     setDeleting(true)
     
     try {
-      // Delete the specific schedule from Firebase
-      // We need to find the specific schedule ID to delete
-      const userSchedulesRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleToDelete.userRfid}`)
+      // Delete the specific schedule from Firebase using the new structure
+      // Schedules are now stored directly under CNSHS-TRACKEY/schedules with Firebase-generated keys
+      const specificScheduleRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleToDelete.scheduleId}`)
+      await set(specificScheduleRef, null) // Setting to null deletes the entry
       
-      // Get all schedules for this user to find the matching one
-      const snapshot = await new Promise((resolve, reject) => {
-        onValue(userSchedulesRef, resolve, reject, { onlyOnce: true });
-      });
+      console.log('Schedule deleted successfully:', scheduleToDelete)
       
-      const userSchedules = snapshot.val();
-      if (userSchedules) {
-        // Find the schedule that matches our criteria
-        const schedules = Object.values(userSchedules);
-        const scheduleToDeleteId = Object.keys(userSchedules).find(scheduleId => {
-          const schedule = userSchedules[scheduleId];
-          return schedule && 
-                 schedule.key === scheduleToDelete.key &&
-                 schedule.start === scheduleToDelete.start &&
-                 schedule.end === scheduleToDelete.end &&
-                 schedule.name_of_day === scheduleToDelete.name_of_day;
-        });
-        
-        if (scheduleToDeleteId) {
-          const specificScheduleRef = ref(database, `CNSHS-TRACKEY/schedules/${scheduleToDelete.userRfid}/${scheduleToDeleteId}`)
-          await set(specificScheduleRef, null) // Setting to null deletes the entry
-          
-          console.log('Schedule deleted successfully:', scheduleToDelete)
-          
-          // Log the schedule deletion
-          await quickLog.scheduleDeleted(scheduleToDelete.key, scheduleToDelete.userName, 'Admin');
-          
-          // Refresh the schedules for the current key
-          await fetchSchedulesForKey(viewingKeyNumber)
-          
-          // Close the confirmation modal
-          setShowDeleteConfirmModal(false)
-          setScheduleToDelete(null)
-          
-          alert('Schedule deleted successfully!')
-        } else {
-          alert('Schedule not found for deletion')
-        }
-      } else {
-        alert('No schedules found for this user')
-      }
+      // Log the schedule deletion
+      await quickLog.scheduleDeleted(scheduleToDelete.key, scheduleToDelete.userName, 'Admin');
+      
+      // Refresh the schedules for the current key
+      await fetchSchedulesForKey(viewingKeyNumber)
+      
+      // Close the confirmation modal
+      setShowDeleteConfirmModal(false)
+      setScheduleToDelete(null)
+      
+      alert('Schedule deleted successfully!')
     } catch (error) {
       console.error('Error deleting schedule:', error)
       alert(`Error deleting schedule: ${error.message}`)
@@ -836,6 +795,15 @@ const Schedule = () => {
         startTime: value,
         endTime: endTime
       }));
+    } else if (field === 'userRfid') {
+      // When user is selected, also populate currentHolderName and rfid
+      const selectedUser = users.find(u => u.rfid === value || u.id === value);
+      setScheduleData(prev => ({
+        ...prev,
+        userRfid: value,
+        currentHolderName: selectedUser ? selectedUser.name : '',
+        rfid: selectedUser ? (selectedUser.rfid || selectedUser.id) : ''
+      }));
     } else {
       setScheduleData(prev => ({
         ...prev,
@@ -847,6 +815,11 @@ const Schedule = () => {
   const handleSaveSchedule = async () => {
     if (!scheduleData.userRfid) {
       alert('Please select a user');
+      return;
+    }
+
+    if (!scheduleData.currentHolderName) {
+      alert('User information is incomplete. Please select a user again.');
       return;
     }
 

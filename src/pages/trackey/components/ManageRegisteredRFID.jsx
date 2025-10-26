@@ -4,16 +4,24 @@ import { database } from '../../../../firebase'
 
 const ManageRegisteredRFID = () => {
   const [rfidList, setRfidList] = useState([])
+  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [deleteConfirm, setDeleteConfirm] = useState(null)
   const [deleting, setDeleting] = useState(false)
 
+  // Function to get user name by RFID
+  const getUserNameByRfid = (rfidValue) => {
+    const user = users.find(u => u.rfid === rfidValue)
+    return user ? user.name : 'Unassigned'
+  }
+
   useEffect(() => {
-    // Reference to the RFID list in Firebase
+    // Reference to the RFID list and users in Firebase
     const rfidRef = ref(database, 'CNSHS-TRACKEY/RFID/rfidList')
+    const usersRef = ref(database, 'trackey/users')
     
-    // Set up real-time listener
-    const unsubscribe = onValue(rfidRef, (snapshot) => {
+    // Set up real-time listeners
+    const unsubscribeRfid = onValue(rfidRef, (snapshot) => {
       const data = snapshot.val()
       if (data) {
         // Convert object to array with keys, handling string values
@@ -30,14 +38,33 @@ const ManageRegisteredRFID = () => {
       } else {
         setRfidList([])
       }
-      setLoading(false)
     }, (error) => {
       console.error('Error fetching RFID data:', error)
+    })
+
+    const unsubscribeUsers = onValue(usersRef, (snapshot) => {
+      const data = snapshot.val()
+      if (data) {
+        // Convert Firebase object to array with keys
+        const usersArray = Object.keys(data).map(key => ({
+          id: key,
+          ...data[key]
+        }))
+        setUsers(usersArray)
+      } else {
+        setUsers([])
+      }
+      setLoading(false)
+    }, (error) => {
+      console.error('Error fetching users data:', error)
       setLoading(false)
     })
 
-    // Cleanup listener on component unmount
-    return () => unsubscribe()
+    // Cleanup listeners on component unmount
+    return () => {
+      unsubscribeRfid()
+      unsubscribeUsers()
+    }
   }, [])
 
   const handleDelete = async (rfidId, rfidData) => {
@@ -108,7 +135,9 @@ const ManageRegisteredRFID = () => {
                          <h3 className="text-sm font-medium text-gray-900">
                            RFID Value: {rfid.value}
                          </h3>
-                       
+                         <p className="text-sm text-gray-600 mt-1">
+                           <span className="font-medium">Holder:</span> {getUserNameByRfid(rfid.value)}
+                         </p>
                        </div>
                     </div>
                   </div>
@@ -145,6 +174,10 @@ const ManageRegisteredRFID = () => {
               <div className="mt-2 px-7 py-3">
                  <p className="text-sm text-gray-500">
                    Are you sure you want to delete RFID card <strong>{deleteConfirm.data.value}</strong>?
+                   <br />
+                   <span className="text-sm text-gray-600 mt-1">
+                     <span className="font-medium">Holder:</span> {getUserNameByRfid(deleteConfirm.data.value)}
+                   </span>
                    <br />
                    <span className="text-xs text-gray-400">(ID: {deleteConfirm.id})</span>
                  </p>

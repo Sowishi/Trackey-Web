@@ -103,21 +103,25 @@ const KeysTracking = () => {
     setKeyAccessData([])
     
     try {
-      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules')
       
       const unsubscribe = onValue(schedulesRef, (snapshot) => {
         const data = snapshot.val()
         const keySchedules = []
         
         if (data) {
-          Object.entries(data).forEach(([userRfid, schedule]) => {
+          // New structure: schedules are stored directly with Firebase-generated keys
+          // Each schedule has: {key, start, end, name_of_day, currentHolderName, rfid}
+          Object.entries(data).forEach(([scheduleId, schedule]) => {
             if (schedule && schedule.key === keyNumber) {
-              const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
-              const userName = user ? user.name : `RFID: ${userRfid}`
+              // Use currentHolderName from the schedule data, fallback to finding user by rfid
+              const userName = schedule.currentHolderName || 
+                (schedule.rfid ? users.find(u => u.rfid === schedule.rfid || u.id === schedule.rfid)?.name : `RFID: ${schedule.rfid}`)
               
               keySchedules.push({
-                userRfid,
-                userName,
+                scheduleId,
+                userRfid: schedule.rfid,
+                userName: userName || `RFID: ${schedule.rfid}`,
                 ...schedule,
                 isCurrentlyActive: isCurrentlyAccessible(schedule)
               })
@@ -157,26 +161,29 @@ const KeysTracking = () => {
   // Get current user for a specific key
   const getCurrentUserForKey = async (keyNumber) => {
     try {
-      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedule')
+      const schedulesRef = ref(database, 'CNSHS-TRACKEY/schedules')
       
       const unsubscribe = onValue(schedulesRef, (snapshot) => {
         const data = snapshot.val()
         let currentUser = null
         
         if (data) {
-          Object.entries(data).forEach(([userRfid, schedule]) => {
+          // New structure: schedules are stored directly with Firebase-generated keys
+          Object.entries(data).forEach(([scheduleId, schedule]) => {
             if (schedule && schedule.key === keyNumber) {
               if (isCurrentlyAccessible(schedule)) {
-                const user = users.find(u => u.rfid === userRfid || u.id === userRfid)
-                const userName = user ? user.name : `RFID: ${userRfid}`
+                // Use currentHolderName from the schedule data, fallback to finding user by rfid
+                const userName = schedule.currentHolderName || 
+                  (schedule.rfid ? users.find(u => u.rfid === schedule.rfid || u.id === schedule.rfid)?.name : `RFID: ${schedule.rfid}`)
                 
                 // Format end time for display
                 const endTime = formatTimeFromStorage(schedule.end)
                 const endTime12Hour = convertTo12Hour(endTime)
                 
                 currentUser = {
-                  userRfid,
-                  userName,
+                  scheduleId,
+                  userRfid: schedule.rfid,
+                  userName: userName || `RFID: ${schedule.rfid}`,
                   accessEndTime: `${endTime} (${endTime12Hour})`
                 }
               }

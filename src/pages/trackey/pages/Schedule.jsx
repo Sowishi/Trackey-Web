@@ -914,9 +914,7 @@ const Schedule = () => {
               </svg>
               <span className="text-sm font-medium">Import Excel/CSV</span>
             </button>
-            <div className="bg-blue-500 px-4 py-2 rounded-lg shadow-md">
-              <span className="text-sm font-medium text-white">Schedule</span>
-            </div>
+           
           </div>
         </div>
         

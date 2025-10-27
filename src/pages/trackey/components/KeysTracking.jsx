@@ -48,12 +48,17 @@ const KeysTracking = () => {
   }
 
   const formatTimeFromStorage = (timeValue) => {
-    if (!timeValue) return timeValue;
+    if (!timeValue && timeValue !== 0) return '00:00'; // Return default if undefined/null
     const timeString = timeValue.toString().padStart(4, '0');
     return `${timeString.substring(0, 2)}:${timeString.substring(2, 4)}`;
   }
 
   const convertTo12Hour = (militaryTime) => {
+    // Handle null, undefined, or non-string values
+    if (!militaryTime || typeof militaryTime !== 'string') {
+      return 'N/A';
+    }
+    
     const [hours] = militaryTime.split(':').map(Number);
     const period = hours >= 12 ? 'PM' : 'AM';
     const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;

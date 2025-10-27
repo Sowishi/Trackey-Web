@@ -53,6 +53,11 @@ const Schedule = () => {
 
   // Convert military time to 12-hour format with AM/PM
   const convertTo12Hour = (militaryTime) => {
+    // Handle null, undefined, or non-string values
+    if (!militaryTime || typeof militaryTime !== 'string') {
+      return 'N/A';
+    }
+    
     const [hours] = militaryTime.split(':').map(Number);
     const period = hours >= 12 ? 'PM' : 'AM';
     const displayHours = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
@@ -89,7 +94,7 @@ const Schedule = () => {
 
   // Convert time from integer 1900 format to 19:00 format
   const formatTimeFromStorage = (timeValue) => {
-    if (!timeValue) return timeValue;
+    if (!timeValue && timeValue !== 0) return '00:00'; // Return default if undefined/null
     const timeString = timeValue.toString().padStart(4, '0'); // Ensure 4 digits
     return `${timeString.substring(0, 2)}:${timeString.substring(2, 4)}`;
   }

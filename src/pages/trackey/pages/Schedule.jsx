@@ -1182,50 +1182,52 @@ const Schedule = () => {
                      Time Range (Military Time - 24 Hour Format)
                    </label>
                    <div className="flex items-center space-x-4">
-                     <div className="flex-1">
-                       <label className="block text-xs text-gray-500 mb-1">Start Time</label>
-                       <select
-                         value={scheduleData.startTime}
-                         onChange={(e) => handleScheduleChange('startTime', e.target.value)}
-                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       >
-                         {Array.from({ length: 24 }, (_, i) => {
-                           const hour = i.toString().padStart(2, '0');
-                           const militaryTime = `${hour}:00`;
-                           const displayTime = convertTo12Hour(militaryTime);
-                           return (
-                             <option key={hour} value={militaryTime}>
-                               {hour}:00 ({displayTime})
-                             </option>
-                           );
-                         })}
-                       </select>
-                       <div className="text-xs text-gray-400 mt-1">
-                         End time automatically set to 1 hour later
-                       </div>
-                     </div>
-                     <div className="flex-1">
-                       <label className="block text-xs text-gray-500 mb-1">End Time</label>
-                       <select
-                         value={scheduleData.endTime}
-                         onChange={(e) => handleScheduleChange('endTime', e.target.value)}
-                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                       >
-                         {Array.from({ length: 24 }, (_, i) => {
-                           const hour = i.toString().padStart(2, '0');
-                           const militaryTime = `${hour}:00`;
-                           const displayTime = convertTo12Hour(militaryTime);
-                           return (
-                             <option key={hour} value={militaryTime}>
-                               {hour}:00 ({displayTime})
-                             </option>
-                           );
-                         })}
-                       </select>
-                       <div className="text-xs text-gray-400 mt-1">
-                         Duration: 1 hour
-                       </div>
-                     </div>
+                    <div className="flex-1">
+                      <label className="block text-xs text-gray-500 mb-1">Start Time</label>
+                      <select
+                        value={scheduleData.startTime}
+                        onChange={(e) => handleScheduleChange('startTime', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        {Array.from({ length: 48 }, (_, i) => {
+                          const hour = Math.floor(i / 2).toString().padStart(2, '0');
+                          const minute = i % 2 === 0 ? '00' : '30';
+                          const militaryTime = `${hour}:${minute}`;
+                          const displayTime = convertTo12Hour(militaryTime);
+                          return (
+                            <option key={`${hour}-${minute}`} value={militaryTime}>
+                              {hour}:{minute} ({displayTime})
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <div className="text-xs text-gray-400 mt-1">
+                        End time automatically set to 1 hour later
+                      </div>
+                    </div>
+                    <div className="flex-1">
+                      <label className="block text-xs text-gray-500 mb-1">End Time</label>
+                      <select
+                        value={scheduleData.endTime}
+                        onChange={(e) => handleScheduleChange('endTime', e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      >
+                        {Array.from({ length: 48 }, (_, i) => {
+                          const hour = Math.floor(i / 2).toString().padStart(2, '0');
+                          const minute = i % 2 === 0 ? '00' : '30';
+                          const militaryTime = `${hour}:${minute}`;
+                          const displayTime = convertTo12Hour(militaryTime);
+                          return (
+                            <option key={`${hour}-${minute}`} value={militaryTime}>
+                              {hour}:{minute} ({displayTime})
+                            </option>
+                          );
+                        })}
+                      </select>
+                      <div className="text-xs text-gray-400 mt-1">
+                        Duration: 1 hour
+                      </div>
+                    </div>
                    </div>
                    <div className="mt-2 p-3 bg-blue-50 rounded-lg">
                      <div className="text-sm text-blue-800">

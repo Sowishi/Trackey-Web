@@ -98,16 +98,25 @@ const UsersManagement = () => {
 
   // Filter users based on search term
   useEffect(() => {
+    console.log(users);
     if (!searchTerm.trim()) {
       setFilteredUsers(users)
     } else {
-      const filtered = users.filter(user => 
-        user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.position.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        user.gender.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (user.rfid && user.rfid.toLowerCase().includes(searchTerm.toLowerCase()))
-      )
+      const term = searchTerm.toLowerCase()
+      const filtered = users.filter(user => {
+        const name = (user.name || '').toLowerCase()
+        const email = (user.email || '').toLowerCase()
+        const position = (user.position || '').toLowerCase()
+        const gender = (user.gender || '').toLowerCase()
+        const rfid = (user.rfid.toString() || '').toLowerCase()
+        return (
+          name.includes(term) ||
+          email.includes(term) ||
+          position.includes(term) ||
+          gender.includes(term) ||
+          rfid.includes(term)
+        )
+      })
       setFilteredUsers(filtered)
     }
   }, [users, searchTerm])

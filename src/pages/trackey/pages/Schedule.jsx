@@ -801,8 +801,11 @@ const Schedule = () => {
         endTime: endTime
       }));
     } else if (field === 'userRfid') {
+      console.log(users);
       // When user is selected, also populate currentHolderName and rfid
-      const selectedUser = users.find(u => u.rfid === value || u.id === value);
+      const selectedUser = users.find(u => u.rfid == value || u.id == value);
+
+      console.log(selectedUser);
       setScheduleData(prev => ({
         ...prev,
         userRfid: value,

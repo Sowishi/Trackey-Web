@@ -182,6 +182,8 @@ const UsersManagement = () => {
     setShowRfidModal(false)
   }
 
+  console.log(users)
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setLoading(true)
@@ -198,7 +200,7 @@ const UsersManagement = () => {
       if (editingUser) {
         // Update existing user
         const userRef = ref(database, `trackey/users/${editingUser.id}`)
-        await set(userRef, formData)
+        await set(userRef, {...formData, createdAt: editingUser.createdAt})
         
         // Log user update
         await quickLog.userUpdated(formData.name, 'Admin');

@@ -100,6 +100,7 @@ const UsersManagement = () => {
   useEffect(() => {
     console.log(users);
     if (!searchTerm.trim()) {
+      console.log("molina")
       setFilteredUsers(users)
     } else {
       const term = searchTerm.toLowerCase()

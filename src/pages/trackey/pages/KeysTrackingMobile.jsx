@@ -537,9 +537,7 @@ const KeysTrackingMobile = () => {
                 </svg>
                 <span>View All Keys</span>
               </button>
-              <div className="bg-red-500 px-3 py-1 rounded-full shadow-sm">
-                <span className="text-xs font-medium text-white">LIVE</span>
-              </div>
+              
             </div>
           </div>
 

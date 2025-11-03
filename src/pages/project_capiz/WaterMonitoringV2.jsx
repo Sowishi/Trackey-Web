@@ -366,21 +366,22 @@ const WaterMonitoringV2 = () => {
       const inputPumpRef = ref(database, '/BNHS-Capiz/relays/input');
       const newState = !inputPumpState;
       
-      // Only show modal when turning ON
-      if (newState) {
-        setActivePumpName('Input Pump');
-        setPumpModalStatus('loading');
-        setShowPumpModal(true);
-        
-        // Wait 2 seconds before showing success
+      // Show modal for both ON and OFF
+      setActivePumpName('Input Pump');
+      setPumpModalStatus('loading');
+      setShowPumpModal(true);
+      
+      // Store the new state for the modal
+      window.tempPumpState = newState;
+      
+      // Wait 2 seconds before showing success
+      setTimeout(() => {
+        setPumpModalStatus('success');
+        // Auto close after 1.5 more seconds
         setTimeout(() => {
-          setPumpModalStatus('success');
-          // Auto close after 1.5 more seconds
-          setTimeout(() => {
-            setShowPumpModal(false);
-          }, 1500);
-        }, 2000);
-      }
+          setShowPumpModal(false);
+        }, 1500);
+      }, 2000);
       
       await set(inputPumpRef, newState);
       console.log(`✅ Input pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/input`);
@@ -396,21 +397,22 @@ const WaterMonitoringV2 = () => {
       const outputPumpRef = ref(database, '/BNHS-Capiz/relays/output');
       const newState = !outputPumpState;
       
-      // Only show modal when turning ON
-      if (newState) {
-        setActivePumpName('Output Pump');
-        setPumpModalStatus('loading');
-        setShowPumpModal(true);
-        
-        // Wait 2 seconds before showing success
+      // Show modal for both ON and OFF
+      setActivePumpName('Output Pump');
+      setPumpModalStatus('loading');
+      setShowPumpModal(true);
+      
+      // Store the new state for the modal
+      window.tempPumpState = newState;
+      
+      // Wait 2 seconds before showing success
+      setTimeout(() => {
+        setPumpModalStatus('success');
+        // Auto close after 1.5 more seconds
         setTimeout(() => {
-          setPumpModalStatus('success');
-          // Auto close after 1.5 more seconds
-          setTimeout(() => {
-            setShowPumpModal(false);
-          }, 1500);
-        }, 2000);
-      }
+          setShowPumpModal(false);
+        }, 1500);
+      }, 2000);
       
       await set(outputPumpRef, newState);
       console.log(`✅ Output pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/output`);
@@ -1257,7 +1259,9 @@ for Sustainable Capiz Shell Farming.
             transition={{ duration: 0.3 }}
           >
             <motion.div
-              className="bg-slate-900/95 backdrop-blur-sm border border-cyan-500/50 rounded-2xl w-full max-w-md p-8"
+              className={`bg-slate-900/95 backdrop-blur-sm border rounded-2xl w-full max-w-md p-8 ${
+                window.tempPumpState ? 'border-cyan-500/50' : 'border-orange-500/50'
+              }`}
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
@@ -1267,7 +1271,11 @@ for Sustainable Capiz Shell Farming.
                 // Loading State
                 <div className="text-center">
                   <motion.div 
-                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center"
+                    className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center ${
+                      window.tempPumpState 
+                        ? 'bg-gradient-to-r from-cyan-500 to-blue-500' 
+                        : 'bg-gradient-to-r from-orange-500 to-red-500'
+                    }`}
                     animate={{ 
                       rotate: 360,
                       scale: [1, 1.1, 1]
@@ -1282,12 +1290,14 @@ for Sustainable Capiz Shell Farming.
                       animate={{ rotate: -360 }}
                       transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                     >
-                      💧
+                      {window.tempPumpState ? '💧' : '⏸️'}
                     </motion.div>
                   </motion.div>
                   
-                  <h2 className="text-2xl font-bold text-cyan-400 mb-3">
-                    Activating {activePumpName}
+                  <h2 className={`text-2xl font-bold mb-3 ${
+                    window.tempPumpState ? 'text-cyan-400' : 'text-orange-400'
+                  }`}>
+                    {window.tempPumpState ? 'Activating' : 'Deactivating'} {activePumpName}
                   </h2>
                   <p className="text-slate-300 text-lg">
                     Please wait...
@@ -1300,17 +1310,23 @@ for Sustainable Capiz Shell Farming.
                     transition={{ delay: 0.3 }}
                   >
                     <motion.div
-                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      className={`w-3 h-3 rounded-full ${
+                        window.tempPumpState ? 'bg-cyan-400' : 'bg-orange-400'
+                      }`}
                       animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
                       transition={{ duration: 0.8, repeat: Infinity, delay: 0 }}
                     />
                     <motion.div
-                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      className={`w-3 h-3 rounded-full ${
+                        window.tempPumpState ? 'bg-cyan-400' : 'bg-orange-400'
+                      }`}
                       animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
                       transition={{ duration: 0.8, repeat: Infinity, delay: 0.2 }}
                     />
                     <motion.div
-                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      className={`w-3 h-3 rounded-full ${
+                        window.tempPumpState ? 'bg-cyan-400' : 'bg-orange-400'
+                      }`}
                       animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
                       transition={{ duration: 0.8, repeat: Infinity, delay: 0.4 }}
                     />
@@ -1320,7 +1336,11 @@ for Sustainable Capiz Shell Farming.
                 // Success State
                 <div className="text-center">
                   <motion.div 
-                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center"
+                    className={`w-20 h-20 mx-auto mb-6 rounded-full flex items-center justify-center ${
+                      window.tempPumpState 
+                        ? 'bg-gradient-to-r from-green-500 to-emerald-500'
+                        : 'bg-gradient-to-r from-gray-500 to-slate-500'
+                    }`}
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
                     transition={{ type: "spring", stiffness: 200, damping: 10 }}
@@ -1331,17 +1351,19 @@ for Sustainable Capiz Shell Farming.
                       animate={{ scale: 1, rotate: 0 }}
                       transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
                     >
-                      ✓
+                      {window.tempPumpState ? '✓' : '⏹️'}
                     </motion.div>
                   </motion.div>
                   
                   <motion.h2 
-                    className="text-2xl font-bold text-green-400 mb-3"
+                    className={`text-2xl font-bold mb-3 ${
+                      window.tempPumpState ? 'text-green-400' : 'text-gray-400'
+                    }`}
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
                   >
-                    Pump Activated!
+                    Pump {window.tempPumpState ? 'Activated' : 'Deactivated'}!
                   </motion.h2>
                   <motion.p 
                     className="text-slate-300 text-lg"
@@ -1349,7 +1371,7 @@ for Sustainable Capiz Shell Farming.
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4 }}
                   >
-                    {activePumpName} is now running.
+                    {activePumpName} is now {window.tempPumpState ? 'running' : 'stopped'}.
                   </motion.p>
                 </div>
               )}

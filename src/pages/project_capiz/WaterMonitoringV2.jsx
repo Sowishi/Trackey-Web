@@ -14,8 +14,9 @@ const WaterMonitoringV2 = () => {
   const [selectedGrowthStage, setSelectedGrowthStage] = useState('egg');
   const [isGrowthStageDropdownOpen, setIsGrowthStageDropdownOpen] = useState(false);
   const growthStageDropdownRef = useRef(null);
-  const [inputPumpActive, setInputPumpActive] = useState(false);
-  const [outputPumpActive, setOutputPumpActive] = useState(false);
+  const [inputPumpState, setInputPumpState] = useState(false);
+  const [outputPumpState, setOutputPumpState] = useState(false);
+  const [logsTimeFilter, setLogsTimeFilter] = useState('all');
 
   // Growth stages data
   const growthStages = [
@@ -129,6 +130,30 @@ const WaterMonitoringV2 = () => {
         console.log('No data available');
         setIsLoading(false);
       }
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Listen to input pump state from Firebase
+  useEffect(() => {
+    const inputPumpRef = ref(database, '/BNHS-Capiz/relays/input');
+    const unsubscribe = onValue(inputPumpRef, (snapshot) => {
+      const state = snapshot.val();
+      console.log('Input pump state from Firebase:', state);
+      setInputPumpState(state === true);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Listen to output pump state from Firebase
+  useEffect(() => {
+    const outputPumpRef = ref(database, '/BNHS-Capiz/relays/output');
+    const unsubscribe = onValue(outputPumpRef, (snapshot) => {
+      const state = snapshot.val();
+      console.log('Output pump state from Firebase:', state);
+      setOutputPumpState(state === true);
     });
 
     return () => unsubscribe();
@@ -248,6 +273,35 @@ const WaterMonitoringV2 = () => {
   const waterQualityData = getWaterQualityData();
   const waterLevelData = getWaterLevelData();
 
+  // Filter logs by time range
+  const getFilteredLogs = () => {
+    if (logsTimeFilter === 'all') {
+      return logsData;
+    }
+
+    const now = Date.now() / 1000; // Convert to seconds (Firebase timestamp format)
+    let timeThreshold;
+
+    switch (logsTimeFilter) {
+      case '1hour':
+        timeThreshold = now - (60 * 60); // 1 hour ago
+        break;
+      case '24hours':
+        timeThreshold = now - (24 * 60 * 60); // 24 hours ago
+        break;
+      case '7days':
+        timeThreshold = now - (7 * 24 * 60 * 60); // 7 days ago
+        break;
+      case '30days':
+        timeThreshold = now - (30 * 24 * 60 * 60); // 30 days ago
+        break;
+      default:
+        return logsData;
+    }
+
+    return logsData.filter(entry => entry.timestamp >= timeThreshold);
+  };
+
   // Handle opening logs modal and fetch logs data
   const handleViewReport = () => {
     setIsLogsModalOpen(true);
@@ -303,38 +357,33 @@ const WaterMonitoringV2 = () => {
     }
   };
 
-  // Handle input pump control
+  // Handle input pump toggle
   const handleInputPump = async () => {
     try {
       const inputPumpRef = ref(database, '/BNHS-Capiz/relays/input');
-      await set(inputPumpRef, true);
-      setInputPumpActive(true);
-      console.log('✅ Input pump activated at /BNHS-Capiz/relays/input');
-      
-      // Optional: Reset after a delay
-      setTimeout(() => setInputPumpActive(false), 2000);
+      const newState = !inputPumpState;
+      await set(inputPumpRef, newState);
+      console.log(`✅ Input pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/input`);
     } catch (error) {
-      console.error('❌ Error activating input pump:', error);
+      console.error('❌ Error toggling input pump:', error);
     }
   };
 
-  // Handle output pump control
+  // Handle output pump toggle
   const handleOutputPump = async () => {
     try {
       const outputPumpRef = ref(database, '/BNHS-Capiz/relays/output');
-      await set(outputPumpRef, true);
-      setOutputPumpActive(true);
-      console.log('✅ Output pump activated at /BNHS-Capiz/relays/output');
-      
-      // Optional: Reset after a delay
-      setTimeout(() => setOutputPumpActive(false), 2000);
+      const newState = !outputPumpState;
+      await set(outputPumpRef, newState);
+      console.log(`✅ Output pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/output`);
     } catch (error) {
-      console.error('❌ Error activating output pump:', error);
+      console.error('❌ Error toggling output pump:', error);
     }
   };
 
   const generatePDF = () => {
     const doc = new jsPDF('landscape', 'mm', 'a4');
+    const filteredLogs = getFilteredLogs();
     
     // Add header
     doc.setFontSize(20);
@@ -349,10 +398,15 @@ const WaterMonitoringV2 = () => {
     doc.setFontSize(12);
     doc.setTextColor(50, 50, 50);
     doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 40);
-    doc.text(`Total Records: ${logsData.length}`, 20, 47);
+    doc.text(`Records in Report: ${filteredLogs.length}`, 20, 47);
+    const filterText = logsTimeFilter === 'all' ? 'All Time' :
+                       logsTimeFilter === '1hour' ? 'Last Hour' :
+                       logsTimeFilter === '24hours' ? 'Last 24 Hours' :
+                       logsTimeFilter === '7days' ? 'Last 7 Days' : 'Last 30 Days';
+    doc.text(`Time Filter: ${filterText}`, 20, 54);
     
-    // Prepare table data from logs
-    const tableData = logsData.map(entry => [
+    // Prepare table data from filtered logs
+    const tableData = filteredLogs.map(entry => [
       entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A',
       entry.do ? entry.do.toFixed(2) : 'N/A',
       entry.ec ? entry.ec.toFixed(2) : 'N/A',
@@ -383,7 +437,7 @@ const WaterMonitoringV2 = () => {
     autoTable(doc, {
       head: [columns],
       body: tableData,
-      startY: 60,
+      startY: 67,
       styles: {
         fontSize: 8,
         cellPadding: 3,
@@ -706,13 +760,15 @@ for Sustainable Capiz Shell Farming.
             <motion.button
               onClick={handleInputPump}
               className={`${
-                inputPumpActive 
-                  ? 'bg-gradient-to-r from-green-600 to-emerald-600' 
-                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500'
-              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-200`}
+                inputPumpState 
+                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500' 
+                  : 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'
+              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-300`}
               whileHover={{ 
                 scale: 1.05,
-                boxShadow: "0 10px 25px rgba(139, 92, 246, 0.3)"
+                boxShadow: inputPumpState 
+                  ? "0 10px 25px rgba(34, 197, 94, 0.4)" 
+                  : "0 10px 25px rgba(220, 38, 38, 0.4)"
               }}
               whileTap={{ scale: 0.95 }}
               initial={{ opacity: 0, y: 20 }}
@@ -720,24 +776,29 @@ for Sustainable Capiz Shell Farming.
               transition={{ duration: 0.6, delay: 1.1 }}
             >
               <motion.span
-                animate={inputPumpActive ? { scale: [1, 1.2, 1] } : {}}
-                transition={{ duration: 0.5 }}
+                animate={inputPumpState ? { scale: [1, 1.2, 1] } : {}}
+                transition={{ duration: 0.5, repeat: inputPumpState ? Infinity : 0, repeatDelay: 1 }}
               >
                 💧
               </motion.span>
-              Input Pump
+              <div className="flex flex-col items-start">
+                <span>Input Pump</span>
+                
+              </div>
             </motion.button>
 
             <motion.button
               onClick={handleOutputPump}
               className={`${
-                outputPumpActive 
-                  ? 'bg-gradient-to-r from-green-600 to-emerald-600' 
-                  : 'bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-500 hover:to-red-500'
-              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-200`}
+                outputPumpState 
+                  ? 'bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-500 hover:to-emerald-500' 
+                  : 'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500'
+              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-300`}
               whileHover={{ 
                 scale: 1.05,
-                boxShadow: "0 10px 25px rgba(249, 115, 22, 0.3)"
+                boxShadow: outputPumpState 
+                  ? "0 10px 25px rgba(34, 197, 94, 0.4)" 
+                  : "0 10px 25px rgba(220, 38, 38, 0.4)"
               }}
               whileTap={{ scale: 0.95 }}
               initial={{ opacity: 0, y: 20 }}
@@ -745,12 +806,15 @@ for Sustainable Capiz Shell Farming.
               transition={{ duration: 0.6, delay: 1.2 }}
             >
               <motion.span
-                animate={outputPumpActive ? { scale: [1, 1.2, 1] } : {}}
-                transition={{ duration: 0.5 }}
+                animate={outputPumpState ? { scale: [1, 1.2, 1] } : {}}
+                transition={{ duration: 0.5, repeat: outputPumpState ? Infinity : 0, repeatDelay: 1 }}
               >
                 🚰
               </motion.span>
-              Output Pump
+              <div className="flex flex-col items-start">
+                <span>Output Pump</span>
+                
+              </div>
             </motion.button>
             </div>
 
@@ -971,6 +1035,19 @@ for Sustainable Capiz Shell Farming.
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
+                  {/* Time Filter Dropdown */}
+                  <select
+                    value={logsTimeFilter}
+                    onChange={(e) => setLogsTimeFilter(e.target.value)}
+                    className="bg-slate-700/50 hover:bg-slate-600/50 text-slate-200 px-4 py-2 rounded-lg border border-slate-500/50 transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                  >
+                    <option value="all">All Time</option>
+                    <option value="1hour">Last Hour</option>
+                    <option value="24hours">Last 24 Hours</option>
+                    <option value="7days">Last 7 Days</option>
+                    <option value="30days">Last 30 Days</option>
+                  </select>
+
                   <motion.button
                     onClick={generatePDF}
                     className="bg-green-600/50 hover:bg-green-500/50 text-green-200 px-4 py-2 rounded-lg transition-all duration-200 flex items-center gap-2"
@@ -1013,7 +1090,7 @@ for Sustainable Capiz Shell Farming.
                         </tr>
                       </thead>
                       <tbody>
-                        {logsData.length === 0 ? (
+                        {getFilteredLogs().length === 0 ? (
                           <tr>
                             <td colSpan="10" className="px-4 py-8 text-center text-slate-400">
                               <motion.div
@@ -1022,17 +1099,26 @@ for Sustainable Capiz Shell Farming.
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.2 }}
                               >
-                                <motion.div
-                                  className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
-                                  animate={{ rotate: 360 }}
-                                  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                                ></motion.div>
-                                Loading logs...
+                                {logsData.length === 0 ? (
+                                  <>
+                                    <motion.div
+                                      className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
+                                      animate={{ rotate: 360 }}
+                                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                                    ></motion.div>
+                                    Loading logs...
+                                  </>
+                                ) : (
+                                  <div>
+                                    <p className="text-lg">No logs found for the selected time range.</p>
+                                    <p className="text-sm mt-2">Try selecting a different time filter.</p>
+                                  </div>
+                                )}
                               </motion.div>
                             </td>
                           </tr>
                         ) : (
-                          logsData.map((entry, index) => (
+                          getFilteredLogs().map((entry, index) => (
                             <motion.tr
                               key={entry.id || index}
                               className={`border-b border-slate-600/30 hover:bg-slate-700/20 transition-colors duration-200 ${
@@ -1086,23 +1172,30 @@ for Sustainable Capiz Shell Farming.
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.3 }}
                   >
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                      <div>
+                        <p className="text-slate-400 text-sm">Showing Records</p>
+                        <p className="text-cyan-400 text-xl font-bold">{getFilteredLogs().length}</p>
+                      </div>
                       <div>
                         <p className="text-slate-400 text-sm">Total Records</p>
-                        <p className="text-cyan-400 text-xl font-bold">{logsData.length}</p>
+                        <p className="text-purple-400 text-xl font-bold">{logsData.length}</p>
                       </div>
                       <div>
                         <p className="text-slate-400 text-sm">Latest Update</p>
                         <p className="text-green-400 text-sm font-semibold">
-                          {logsData.length > 0 && logsData[0].timestamp 
-                            ? new Date(logsData[0].timestamp * 1000).toLocaleTimeString() 
+                          {getFilteredLogs().length > 0 && getFilteredLogs()[0].timestamp 
+                            ? new Date(getFilteredLogs()[0].timestamp * 1000).toLocaleTimeString() 
                             : 'N/A'}
                         </p>
                       </div>
                       <div>
-                        <p className="text-slate-400 text-sm">Data Source</p>
+                        <p className="text-slate-400 text-sm">Time Filter</p>
                         <p className="text-blue-400 text-sm font-semibold">
-                          Firebase Logs
+                          {logsTimeFilter === 'all' ? 'All Time' :
+                           logsTimeFilter === '1hour' ? 'Last Hour' :
+                           logsTimeFilter === '24hours' ? 'Last 24 Hours' :
+                           logsTimeFilter === '7days' ? 'Last 7 Days' : 'Last 30 Days'}
                         </p>
                       </div>
                     </div>

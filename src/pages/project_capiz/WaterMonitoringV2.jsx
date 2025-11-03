@@ -17,6 +17,9 @@ const WaterMonitoringV2 = () => {
   const [inputPumpState, setInputPumpState] = useState(false);
   const [outputPumpState, setOutputPumpState] = useState(false);
   const [logsTimeFilter, setLogsTimeFilter] = useState('all');
+  const [showPumpModal, setShowPumpModal] = useState(false);
+  const [pumpModalStatus, setPumpModalStatus] = useState('loading'); // 'loading' or 'success'
+  const [activePumpName, setActivePumpName] = useState('');
 
   // Growth stages data
   const growthStages = [
@@ -362,10 +365,28 @@ const WaterMonitoringV2 = () => {
     try {
       const inputPumpRef = ref(database, '/BNHS-Capiz/relays/input');
       const newState = !inputPumpState;
+      
+      // Only show modal when turning ON
+      if (newState) {
+        setActivePumpName('Input Pump');
+        setPumpModalStatus('loading');
+        setShowPumpModal(true);
+        
+        // Wait 2 seconds before showing success
+        setTimeout(() => {
+          setPumpModalStatus('success');
+          // Auto close after 1.5 more seconds
+          setTimeout(() => {
+            setShowPumpModal(false);
+          }, 1500);
+        }, 2000);
+      }
+      
       await set(inputPumpRef, newState);
       console.log(`✅ Input pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/input`);
     } catch (error) {
       console.error('❌ Error toggling input pump:', error);
+      setShowPumpModal(false);
     }
   };
 
@@ -374,10 +395,28 @@ const WaterMonitoringV2 = () => {
     try {
       const outputPumpRef = ref(database, '/BNHS-Capiz/relays/output');
       const newState = !outputPumpState;
+      
+      // Only show modal when turning ON
+      if (newState) {
+        setActivePumpName('Output Pump');
+        setPumpModalStatus('loading');
+        setShowPumpModal(true);
+        
+        // Wait 2 seconds before showing success
+        setTimeout(() => {
+          setPumpModalStatus('success');
+          // Auto close after 1.5 more seconds
+          setTimeout(() => {
+            setShowPumpModal(false);
+          }, 1500);
+        }, 2000);
+      }
+      
       await set(outputPumpRef, newState);
       console.log(`✅ Output pump ${newState ? 'ON' : 'OFF'} at /BNHS-Capiz/relays/output`);
     } catch (error) {
       console.error('❌ Error toggling output pump:', error);
+      setShowPumpModal(false);
     }
   };
 
@@ -1202,6 +1241,118 @@ for Sustainable Capiz Shell Farming.
                   </motion.div>
                 </div>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Pump Activation Modal */}
+      <AnimatePresence>
+        {showPumpModal && (
+          <motion.div
+            className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+          >
+            <motion.div
+              className="bg-slate-900/95 backdrop-blur-sm border border-cyan-500/50 rounded-2xl w-full max-w-md p-8"
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.8, opacity: 0 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
+              {pumpModalStatus === 'loading' ? (
+                // Loading State
+                <div className="text-center">
+                  <motion.div 
+                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-full flex items-center justify-center"
+                    animate={{ 
+                      rotate: 360,
+                      scale: [1, 1.1, 1]
+                    }}
+                    transition={{ 
+                      rotate: { duration: 1, repeat: Infinity, ease: "linear" },
+                      scale: { duration: 0.5, repeat: Infinity, repeatType: "reverse" }
+                    }}
+                  >
+                    <motion.div
+                      className="text-4xl"
+                      animate={{ rotate: -360 }}
+                      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+                    >
+                      💧
+                    </motion.div>
+                  </motion.div>
+                  
+                  <h2 className="text-2xl font-bold text-cyan-400 mb-3">
+                    Activating {activePumpName}
+                  </h2>
+                  <p className="text-slate-300 text-lg">
+                    Please wait...
+                  </p>
+                  
+                  <motion.div 
+                    className="mt-6 flex justify-center gap-2"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: 0.3 }}
+                  >
+                    <motion.div
+                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                      transition={{ duration: 0.8, repeat: Infinity, delay: 0 }}
+                    />
+                    <motion.div
+                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                      transition={{ duration: 0.8, repeat: Infinity, delay: 0.2 }}
+                    />
+                    <motion.div
+                      className="w-3 h-3 bg-cyan-400 rounded-full"
+                      animate={{ scale: [1, 1.5, 1], opacity: [1, 0.5, 1] }}
+                      transition={{ duration: 0.8, repeat: Infinity, delay: 0.4 }}
+                    />
+                  </motion.div>
+                </div>
+              ) : (
+                // Success State
+                <div className="text-center">
+                  <motion.div 
+                    className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-green-500 to-emerald-500 rounded-full flex items-center justify-center"
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200, damping: 10 }}
+                  >
+                    <motion.div
+                      className="text-4xl"
+                      initial={{ scale: 0, rotate: -180 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
+                    >
+                      ✓
+                    </motion.div>
+                  </motion.div>
+                  
+                  <motion.h2 
+                    className="text-2xl font-bold text-green-400 mb-3"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.3 }}
+                  >
+                    Pump Activated!
+                  </motion.h2>
+                  <motion.p 
+                    className="text-slate-300 text-lg"
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4 }}
+                  >
+                    {activePumpName} is now running.
+                  </motion.p>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

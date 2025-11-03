@@ -22,6 +22,8 @@ const WaterMonitoring = () => {
   const [confirmationText, setConfirmationText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
   const [isLoadingScreen, setIsLoadingScreen] = useState(true);
+  const [logsData, setLogsData] = useState([]);
+  const [filteredLogs, setFilteredLogs] = useState([]);
   const dropdownRef = useRef(null);
   const filterDropdownRef = useRef(null);
 
@@ -204,6 +206,26 @@ const WaterMonitoring = () => {
 
   const handleSavePDF = () => {
     setIsPdfModalOpen(true);
+    // Fetch logs data when modal opens
+    const logsRef = ref(database, '/BNHS-Capiz/logs');
+    onValue(logsRef, (snapshot) => {
+      const data = snapshot.val();
+      console.log('Logs data from Firebase:', data);
+      
+      if (data) {
+        // Convert object to array and sort by timestamp (newest first)
+        const logsArray = Object.entries(data).map(([key, value]) => ({
+          id: key,
+          ...value
+        })).sort((a, b) => b.timestamp - a.timestamp);
+        
+        console.log('Processed logs array:', logsArray);
+        setLogsData(logsArray);
+      } else {
+        console.log('No logs data available');
+        setLogsData([]);
+      }
+    });
   };
 
   const closePdfModal = () => {
@@ -258,7 +280,7 @@ const WaterMonitoring = () => {
     
     doc.setFontSize(14);
     doc.setTextColor(100, 100, 100);
-    doc.text('Water Quality & Level Monitoring System', 20, 30);
+    doc.text('Water Quality & Level Monitoring System - Logs Report', 20, 30);
     
     // Add filter info
     const selectedFilter = timeFilterOptions.find(t => t.value === timeFilter);
@@ -266,20 +288,20 @@ const WaterMonitoring = () => {
     doc.setTextColor(50, 50, 50);
     doc.text(`Data Filter: ${selectedFilter?.label || 'N/A'}`, 20, 40);
     doc.text(`Generated: ${new Date().toLocaleString()}`, 20, 47);
-    doc.text(`Total Records: ${filteredData.length}`, 20, 54);
+    doc.text(`Total Records: ${filteredLogs.length}`, 20, 54);
     
-    // Prepare table data
-    const tableData = filteredData.map(entry => [
-      entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'N/A',
-      entry.do?.val ? entry.do.val.toFixed(2) : 'N/A',
-      entry.ec?.val ? entry.ec.val.toFixed(2) : 'N/A',
-      entry.ph?.val ? entry.ph.val.toFixed(2) : 'N/A',
-      entry.salinity?.val ? entry.salinity.val.toFixed(2) : 'N/A',
-      entry.tds?.val ? entry.tds.val.toFixed(2) : 'N/A',
-      entry.temperature?.val ? entry.temperature.val.toFixed(2) : 'N/A',
-      entry.turbidity?.val ? entry.turbidity.val.toFixed(2) : 'N/A',
-      entry.waterBasin?.val ? entry.waterBasin.val.toFixed(1) : 'N/A',
-      entry.waterTank?.val ? entry.waterTank.val.toFixed(1) : 'N/A'
+    // Prepare table data from logs
+    const tableData = filteredLogs.map(entry => [
+      entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A',
+      entry.do ? entry.do.toFixed(2) : 'N/A',
+      entry.ec ? entry.ec.toFixed(2) : 'N/A',
+      entry.ph ? entry.ph.toFixed(2) : 'N/A',
+      entry.salinity ? entry.salinity.toFixed(2) : 'N/A',
+      entry.tds ? entry.tds.toFixed(2) : 'N/A',
+      entry.temperature ? entry.temperature.toFixed(2) : 'N/A',
+      entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A',
+      entry.waterBasin ? entry.waterBasin.toFixed(1) : 'N/A',
+      entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'
     ]);
 
     // Define table columns
@@ -341,7 +363,7 @@ const WaterMonitoring = () => {
     }
 
     // Download the PDF
-    const fileName = `water_monitoring_data_${new Date().toISOString().split('T')[0]}_${selectedFilter?.value || 'all'}.pdf`;
+    const fileName = `water_monitoring_logs_${new Date().toISOString().split('T')[0]}_${selectedFilter?.value || 'all'}.pdf`;
     doc.save(fileName);
   };
 
@@ -355,7 +377,11 @@ const WaterMonitoring = () => {
     const now = Date.now();
     const cutoffTime = now - selectedFilter.interval;
     
-    return data.filter(entry => entry.timestamp >= cutoffTime);
+    // Check if timestamp is in seconds (Unix timestamp) or milliseconds
+    return data.filter(entry => {
+      const timestamp = entry.timestamp > 10000000000 ? entry.timestamp : entry.timestamp * 1000;
+      return timestamp >= cutoffTime;
+    });
   };
 
   // Update filtered data when allData or timeFilter changes
@@ -363,6 +389,12 @@ const WaterMonitoring = () => {
     const filtered = filterDataByTime(allData, timeFilter);
     setFilteredData(filtered);
   }, [allData, timeFilter]);
+
+  // Update filtered logs when logsData or timeFilter changes
+  useEffect(() => {
+    const filtered = filterDataByTime(logsData, timeFilter);
+    setFilteredLogs(filtered);
+  }, [logsData, timeFilter]);
 
   // Animation variants
   const containerVariants = {
@@ -461,12 +493,15 @@ const WaterMonitoring = () => {
       const refreshInterval = selectedFilter ? Math.min(selectedFilter.interval, 60000) : 60000; // Max 1 minute
       
       const interval = setInterval(() => {
-        const dataRef = ref(database, '/BNHS-Capiz/data');
-        onValue(dataRef, (snapshot) => {
+        const logsRef = ref(database, '/BNHS-Capiz/logs');
+        onValue(logsRef, (snapshot) => {
           const data = snapshot.val();
           if (data) {
-            const dataArray = Object.values(data).sort((a, b) => b.timestamp - a.timestamp);
-            setAllData(dataArray);
+            const logsArray = Object.entries(data).map(([key, value]) => ({
+              id: key,
+              ...value
+            })).sort((a, b) => b.timestamp - a.timestamp);
+            setLogsData(logsArray);
           }
         });
       }, refreshInterval);
@@ -937,9 +972,9 @@ for Sustainable Capiz Shell Farming.
                     📊
                   </motion.div>
                   <div>
-                    <h2 className="text-2xl font-bold text-cyan-400">Water Monitoring Data</h2>
+                    <h2 className="text-2xl font-bold text-cyan-400">Water Monitoring Logs</h2>
                     <p className="text-slate-400">
-                      Real-time data table - Filtered by {timeFilterOptions.find(t => t.value === timeFilter)?.label.toLowerCase()}
+                      Historical logs data - Filtered by {timeFilterOptions.find(t => t.value === timeFilter)?.label.toLowerCase()}
                     </p>
                   </div>
                 </div>
@@ -1045,7 +1080,7 @@ for Sustainable Capiz Shell Farming.
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredData.length === 0 ? (
+                        {filteredLogs.length === 0 ? (
                           <tr>
                             <td colSpan="10" className="px-4 py-8 text-center text-slate-400">
                               <motion.div
@@ -1054,28 +1089,28 @@ for Sustainable Capiz Shell Farming.
                                 animate={{ opacity: 1 }}
                                 transition={{ delay: 0.2 }}
                               >
-                                {allData.length === 0 ? (
+                                {logsData.length === 0 ? (
                                   <>
                                     <motion.div
                                       className="animate-spin rounded-full h-6 w-6 border-b-2 border-cyan-400"
                                       animate={{ rotate: 360 }}
                                       transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
                                     ></motion.div>
-                                    Loading data...
+                                    Loading logs...
                                   </>
                                 ) : (
                                   <>
                                     <span className="text-2xl">📊</span>
-                                    No data in selected time range
+                                    No logs in selected time range
                                   </>
                                 )}
                               </motion.div>
                             </td>
                           </tr>
                         ) : (
-                          filteredData.map((entry, index) => (
+                          filteredLogs.map((entry, index) => (
                             <motion.tr
-                              key={entry.timestamp || index}
+                              key={entry.id || index}
                               className={`border-b border-slate-600/30 hover:bg-slate-700/20 transition-colors duration-200 ${
                                 index === 0 ? 'bg-cyan-500/10' : ''
                               }`}
@@ -1084,34 +1119,34 @@ for Sustainable Capiz Shell Farming.
                               transition={{ delay: index * 0.05 }}
                             >
                               <td className="px-4 py-3 text-slate-300">
-                                {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'N/A'}
+                                {entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.do?.val ? entry.do.val.toFixed(2) : 'N/A'}
+                                {entry.do ? entry.do.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ec?.val ? entry.ec.val.toFixed(2) : 'N/A'}
+                                {entry.ec ? entry.ec.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ph?.val ? entry.ph.val.toFixed(2) : 'N/A'}
+                                {entry.ph ? entry.ph.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.salinity?.val ? entry.salinity.val.toFixed(2) : 'N/A'}
+                                {entry.salinity ? entry.salinity.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.tds?.val ? entry.tds.val.toFixed(2) : 'N/A'}
+                                {entry.tds ? entry.tds.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.temperature?.val ? entry.temperature.val.toFixed(2) : 'N/A'}
+                                {entry.temperature ? entry.temperature.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.turbidity?.val ? entry.turbidity.val.toFixed(2) : 'N/A'}
+                                {entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterBasin?.val ? entry.waterBasin.val.toFixed(1) : 'N/A'}
+                                {entry.waterBasin ? entry.waterBasin.toFixed(1) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterTank?.val ? entry.waterTank.val.toFixed(1) : 'N/A'}
+                                {entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'}
                               </td>
                             </motion.tr>
                           ))
@@ -1130,13 +1165,13 @@ for Sustainable Capiz Shell Farming.
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
                       <div>
                         <p className="text-slate-400 text-sm">Filtered Records</p>
-                        <p className="text-cyan-400 text-xl font-bold">{filteredData.length}</p>
+                        <p className="text-cyan-400 text-xl font-bold">{filteredLogs.length}</p>
                       </div>
                       <div>
                         <p className="text-slate-400 text-sm">Latest Update</p>
                         <p className="text-green-400 text-sm font-semibold">
-                          {filteredData.length > 0 && filteredData[0].timestamp 
-                            ? new Date(filteredData[0].timestamp).toLocaleTimeString() 
+                          {filteredLogs.length > 0 && filteredLogs[0].timestamp 
+                            ? new Date(filteredLogs[0].timestamp * 1000).toLocaleTimeString() 
                             : 'N/A'}
                         </p>
                       </div>

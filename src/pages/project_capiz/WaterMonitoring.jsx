@@ -112,41 +112,43 @@ const WaterMonitoring = () => {
   // Process latest data to create water quality data
   const getWaterQualityData = () => {
     if (!latestData) return {};
+
+    console.log('Latest data:', latestData);
     
     return {
       'Dissolve Oxygen': { 
-        value: `${latestData.do?.toFixed(2) || 'N/A'} mg/L`, 
-        status: getWaterQualityStatus('do', latestData.do), 
+        value: `${latestData.do?.val?.toFixed(2) || 'N/A'} ${latestData.do?.unit || 'ppm'}`, 
+        status: getWaterQualityStatus('do', latestData.do?.val), 
         icon: '💧' 
       },
       'Electrical Conductivity': { 
-        value: `${latestData.ec?.toFixed(2) || 'N/A'} μS/cm`, 
-        status: getWaterQualityStatus('ec', latestData.ec), 
+        value: `${latestData.ec?.val?.toFixed(2) || 'N/A'} ${latestData.ec?.unit || 'μS/cm'}`, 
+        status: getWaterQualityStatus('ec', latestData.ec?.val), 
         icon: '⚡' 
       },
       'Potential of Hydrogen': { 
-        value: `${latestData.ph?.toFixed(2) || 'N/A'} pH`, 
-        status: getWaterQualityStatus('ph', latestData.ph), 
+        value: `${latestData.ph?.val?.toFixed(2) || 'N/A'} ${latestData.ph?.unit || 'pH'}`, 
+        status: getWaterQualityStatus('ph', latestData.ph?.val), 
         icon: '🧪' 
       },
       'Salinity': { 
-        value: `${latestData.salinity?.toFixed(2) || 'N/A'} ppt`, 
-        status: getWaterQualityStatus('salinity', latestData.salinity), 
+        value: `${latestData.salinity?.val?.toFixed(2) || 'N/A'} ${latestData.salinity?.unit || 'ppt'}`, 
+        status: getWaterQualityStatus('salinity', latestData.salinity?.val), 
         icon: '🧂' 
       },
       'Total Dissolve Solids': { 
-        value: `${latestData.tds?.toFixed(2) || 'N/A'} mg/L`, 
-        status: getWaterQualityStatus('tds', latestData.tds), 
+        value: `${latestData.tds?.val?.toFixed(2) || 'N/A'} ${latestData.tds?.unit || 'mg/L'}`, 
+        status: getWaterQualityStatus('tds', latestData.tds?.val), 
         icon: '🔬' 
       },
       'Temperature': { 
-        value: `${latestData.temp?.toFixed(2) || 'N/A'}°C`, 
-        status: getWaterQualityStatus('temp', latestData.temp), 
+        value: `${latestData.temperature?.val?.toFixed(2) || 'N/A'} ${latestData.temperature?.unit || '°C'}`, 
+        status: getWaterQualityStatus('temp', latestData.temperature?.val), 
         icon: '🌡️' 
       },
       'Turbidity': { 
-        value: `${latestData.turbidity?.toFixed(2) || 'N/A'} NTU`, 
-        status: getWaterQualityStatus('turbidity', latestData.turbidity), 
+        value: `${latestData.turbidity?.val?.toFixed(2) || 'N/A'} ${latestData.turbidity?.unit || 'NTU'}`, 
+        status: getWaterQualityStatus('turbidity', latestData.turbidity?.val), 
         icon: '💨' 
       }
     };
@@ -157,14 +159,14 @@ const WaterMonitoring = () => {
     if (!latestData) return {};
     
     return {
-      'Water Cistern': { 
-        value: `${latestData.waterCistern?.toFixed(1) || 'N/A'} cm`, 
-        status: getWaterLevelStatus(latestData.waterCistern), 
+      'Water Basin': { 
+        value: `${latestData.waterBasin?.val?.toFixed(1) || 'N/A'} ${latestData.waterBasin?.unit || 'cm'}`, 
+        status: getWaterLevelStatus(latestData.waterBasin?.val), 
         icon: '🏺' 
       },
       'Water Tank': { 
-        value: `${latestData.waterTank?.toFixed(1) || 'N/A'} cm`, 
-        status: getWaterLevelStatus(latestData.waterTank), 
+        value: `${latestData.waterTank?.val?.toFixed(1) || 'N/A'} ${latestData.waterTank?.unit || 'cm'}`, 
+        status: getWaterLevelStatus(latestData.waterTank?.val), 
         icon: '📊' 
       }
     };
@@ -226,7 +228,7 @@ const WaterMonitoring = () => {
 
     setIsDeleting(true);
     try {
-      const dataRef = ref(database, '/Capiz/pushed_data');
+      const dataRef = ref(database, '/BNHS-Capiz/data');
       await remove(dataRef);
       
       // Clear local state
@@ -269,28 +271,28 @@ const WaterMonitoring = () => {
     // Prepare table data
     const tableData = filteredData.map(entry => [
       entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'N/A',
-      entry.do ? entry.do.toFixed(2) : 'N/A',
-      entry.ec ? entry.ec.toFixed(2) : 'N/A',
-      entry.ph ? entry.ph.toFixed(2) : 'N/A',
-      entry.salinity ? entry.salinity.toFixed(2) : 'N/A',
-      entry.tds ? entry.tds.toFixed(2) : 'N/A',
-      entry.temp ? entry.temp.toFixed(2) : 'N/A',
-      entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A',
-      entry.waterCistern ? entry.waterCistern.toFixed(1) : 'N/A',
-      entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'
+      entry.do?.val ? entry.do.val.toFixed(2) : 'N/A',
+      entry.ec?.val ? entry.ec.val.toFixed(2) : 'N/A',
+      entry.ph?.val ? entry.ph.val.toFixed(2) : 'N/A',
+      entry.salinity?.val ? entry.salinity.val.toFixed(2) : 'N/A',
+      entry.tds?.val ? entry.tds.val.toFixed(2) : 'N/A',
+      entry.temperature?.val ? entry.temperature.val.toFixed(2) : 'N/A',
+      entry.turbidity?.val ? entry.turbidity.val.toFixed(2) : 'N/A',
+      entry.waterBasin?.val ? entry.waterBasin.val.toFixed(1) : 'N/A',
+      entry.waterTank?.val ? entry.waterTank.val.toFixed(1) : 'N/A'
     ]);
 
     // Define table columns
     const columns = [
       'Timestamp',
-      'DO (mg/L)',
+      'DO (ppm)',
       'EC (μS/cm)',
       'pH',
       'Salinity (ppt)',
       'TDS (mg/L)',
       'Temp (°C)',
       'Turbidity (NTU)',
-      'Cistern (cm)',
+      'Basin (cm)',
       'Tank (cm)'
     ];
 
@@ -429,7 +431,7 @@ const WaterMonitoring = () => {
 
 
   useEffect(() => {
-    const dataRef = ref(database, '/Capiz/pushed_data');
+    const dataRef = ref(database, '/BNHS-Capiz/data');
     onValue(dataRef, (snapshot) => {
       const data = snapshot.val();
       console.log('Raw data from Firebase:', data);
@@ -459,7 +461,7 @@ const WaterMonitoring = () => {
       const refreshInterval = selectedFilter ? Math.min(selectedFilter.interval, 60000) : 60000; // Max 1 minute
       
       const interval = setInterval(() => {
-        const dataRef = ref(database, '/Capiz/pushed_data');
+        const dataRef = ref(database, '/BNHS-Capiz/data');
         onValue(dataRef, (snapshot) => {
           const data = snapshot.val();
           if (data) {
@@ -1031,14 +1033,14 @@ for Sustainable Capiz Shell Farming.
                       <thead className="bg-slate-700/50">
                         <tr>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Timestamp</th>
-                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">DO (mg/L)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">DO (ppm)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">EC (μS/cm)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">pH</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Salinity (ppt)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">TDS (mg/L)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Temp (°C)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Turbidity (NTU)</th>
-                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Cistern (cm)</th>
+                          <th className="px-4 py-3 text-left text-slate-300 font-semibold">Basin (cm)</th>
                           <th className="px-4 py-3 text-left text-slate-300 font-semibold">Tank (cm)</th>
                         </tr>
                       </thead>
@@ -1085,31 +1087,31 @@ for Sustainable Capiz Shell Farming.
                                 {entry.timestamp ? new Date(entry.timestamp).toLocaleString() : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.do ? entry.do.toFixed(2) : 'N/A'}
+                                {entry.do?.val ? entry.do.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ec ? entry.ec.toFixed(2) : 'N/A'}
+                                {entry.ec?.val ? entry.ec.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ph ? entry.ph.toFixed(2) : 'N/A'}
+                                {entry.ph?.val ? entry.ph.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.salinity ? entry.salinity.toFixed(2) : 'N/A'}
+                                {entry.salinity?.val ? entry.salinity.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.tds ? entry.tds.toFixed(2) : 'N/A'}
+                                {entry.tds?.val ? entry.tds.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.temp ? entry.temp.toFixed(2) : 'N/A'}
+                                {entry.temperature?.val ? entry.temperature.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A'}
+                                {entry.turbidity?.val ? entry.turbidity.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterCistern ? entry.waterCistern.toFixed(1) : 'N/A'}
+                                {entry.waterBasin?.val ? entry.waterBasin.val.toFixed(1) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'}
+                                {entry.waterTank?.val ? entry.waterTank.val.toFixed(1) : 'N/A'}
                               </td>
                             </motion.tr>
                           ))

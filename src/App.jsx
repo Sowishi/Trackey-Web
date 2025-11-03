@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
 import Projects from './pages/Projects'
 import { WaterMonitoring } from './pages/project_capiz'
+import WaterMonitoringV2 from './pages/project_capiz/WaterMonitoringV2'
 import Login from './pages/trackey/pages/Login'
 import Dashboard from './pages/trackey/pages/Dashboard'
 import KeysTrackingMobile from './pages/trackey/pages/KeysTrackingMobile'
@@ -14,6 +15,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Projects />} />
         <Route path="/project-capiz-$2y$10$Op7CVkmQekB3MEaw15KxQuXU0.lLyIBTsfdQXIB8eEPTPS0r3MZyu" element={<WaterMonitoring />} />
+        <Route path="/water-monitoring-v2" element={<WaterMonitoringV2 />} />
         <Route path="/trackey" element={<Login />} />
         <Route 
           path="/trackey/dashboard" 

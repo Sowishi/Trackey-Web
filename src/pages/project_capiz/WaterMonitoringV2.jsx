@@ -14,6 +14,8 @@ const WaterMonitoringV2 = () => {
   const [selectedGrowthStage, setSelectedGrowthStage] = useState('egg');
   const [isGrowthStageDropdownOpen, setIsGrowthStageDropdownOpen] = useState(false);
   const growthStageDropdownRef = useRef(null);
+  const [inputPumpActive, setInputPumpActive] = useState(false);
+  const [outputPumpActive, setOutputPumpActive] = useState(false);
 
   // Growth stages data
   const growthStages = [
@@ -301,6 +303,36 @@ const WaterMonitoringV2 = () => {
     }
   };
 
+  // Handle input pump control
+  const handleInputPump = async () => {
+    try {
+      const inputPumpRef = ref(database, '/BNHS-Capiz/relays/input');
+      await set(inputPumpRef, true);
+      setInputPumpActive(true);
+      console.log('✅ Input pump activated at /BNHS-Capiz/relays/input');
+      
+      // Optional: Reset after a delay
+      setTimeout(() => setInputPumpActive(false), 2000);
+    } catch (error) {
+      console.error('❌ Error activating input pump:', error);
+    }
+  };
+
+  // Handle output pump control
+  const handleOutputPump = async () => {
+    try {
+      const outputPumpRef = ref(database, '/BNHS-Capiz/relays/output');
+      await set(outputPumpRef, true);
+      setOutputPumpActive(true);
+      console.log('✅ Output pump activated at /BNHS-Capiz/relays/output');
+      
+      // Optional: Reset after a delay
+      setTimeout(() => setOutputPumpActive(false), 2000);
+    } catch (error) {
+      console.error('❌ Error activating output pump:', error);
+    }
+  };
+
   const generatePDF = () => {
     const doc = new jsPDF('landscape', 'mm', 'a4');
     
@@ -582,12 +614,13 @@ for Sustainable Capiz Shell Farming.
           </div>
           
           <motion.div 
-            className="flex flex-col sm:flex-row gap-4 items-end"
+            className="flex flex-col items-center justify-between"
             initial={{ opacity: 0, x: 50 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.8 }}
           >
-            {/* Growth Stage Dropdown */}
+            <div className="div flex justify-center items-center gap-5">
+              {/* Growth Stage Dropdown */}
             <div className="relative" ref={growthStageDropdownRef}>
               <motion.button
                 onClick={() => setIsGrowthStageDropdownOpen(!isGrowthStageDropdownOpen)}
@@ -666,13 +699,75 @@ for Sustainable Capiz Shell Farming.
               </motion.span>
               View Report
             </motion.button>
+            </div>
+
+            <div className="flex mt-5 gap-5">
+                  {/* Pump Control Buttons */}
+            <motion.button
+              onClick={handleInputPump}
+              className={`${
+                inputPumpActive 
+                  ? 'bg-gradient-to-r from-green-600 to-emerald-600' 
+                  : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500'
+              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-200`}
+              whileHover={{ 
+                scale: 1.05,
+                boxShadow: "0 10px 25px rgba(139, 92, 246, 0.3)"
+              }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 1.1 }}
+            >
+              <motion.span
+                animate={inputPumpActive ? { scale: [1, 1.2, 1] } : {}}
+                transition={{ duration: 0.5 }}
+              >
+                💧
+              </motion.span>
+              Input Pump
+            </motion.button>
+
+            <motion.button
+              onClick={handleOutputPump}
+              className={`${
+                outputPumpActive 
+                  ? 'bg-gradient-to-r from-green-600 to-emerald-600' 
+                  : 'bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-500 hover:to-red-500'
+              } text-white font-semibold py-2 px-6 rounded-lg flex items-center gap-2 shadow-lg transition-all duration-200`}
+              whileHover={{ 
+                scale: 1.05,
+                boxShadow: "0 10px 25px rgba(249, 115, 22, 0.3)"
+              }}
+              whileTap={{ scale: 0.95 }}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 1.2 }}
+            >
+              <motion.span
+                animate={outputPumpActive ? { scale: [1, 1.2, 1] } : {}}
+                transition={{ duration: 0.5 }}
+              >
+                🚰
+              </motion.span>
+              Output Pump
+            </motion.button>
+            </div>
+
+        
           </motion.div>
         </motion.div>
+
+        
         
         <motion.div 
           className="grid grid-cols-1 lg:grid-cols-2 gap-8"
           variants={containerVariants}
+
+          
         >
+
+          
           {/* Water Quality Container */}
           <motion.div 
             className="bg-slate-800/30 backdrop-blur-sm border border-slate-600/50 rounded-2xl p-6 shadow-2xl"
@@ -838,19 +933,7 @@ for Sustainable Capiz Shell Farming.
           </motion.div>
         </motion.div>
 
-        {/* Info Banner */}
-        <motion.div 
-          className="mt-8 bg-gradient-to-r from-green-500/20 to-blue-500/20 border border-green-500/30 rounded-2xl p-6 text-center"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 2 }}
-        >
-          <h3 className="text-2xl font-bold text-green-300 mb-2">📡 Real-time Data Monitoring</h3>
-          <p className="text-slate-300">
-            This page displays real-time water monitoring data fetched from Firebase. 
-            Data updates automatically as new values are received from the sensors.
-          </p>
-        </motion.div>
+   
       </div>
 
       {/* Logs Modal */}

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { onValue, ref } from 'firebase/database';
+import { onValue, ref, set } from 'firebase/database';
 import { database } from '../../../firebase';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -11,6 +11,107 @@ const WaterMonitoringV2 = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isLogsModalOpen, setIsLogsModalOpen] = useState(false);
   const [logsData, setLogsData] = useState([]);
+  const [selectedGrowthStage, setSelectedGrowthStage] = useState('egg');
+  const [isGrowthStageDropdownOpen, setIsGrowthStageDropdownOpen] = useState(false);
+  const growthStageDropdownRef = useRef(null);
+
+  // Growth stages data
+  const growthStages = [
+    {
+      id: 'egg',
+      label: 'Egg',
+      duration: '0',
+      params: {
+        temperature: { from: 28, to: 28 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'd-shape',
+      label: 'D-Shape',
+      duration: '18h 45 mins',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'early-umbo',
+      label: 'Early Umbo',
+      duration: 'Day 3',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'umbo',
+      label: 'Umbo',
+      duration: 'Day 4',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'pediveliger',
+      label: 'Pediveliger',
+      duration: 'Day 7',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'plantigrade',
+      label: 'Plantigrade',
+      duration: 'Day 8',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'spat',
+      label: 'Spat',
+      duration: 'Day 10',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 34.6, to: 35.2 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    },
+    {
+      id: 'juvenile',
+      label: 'Juvenile Stage',
+      duration: 'Day 135',
+      params: {
+        temperature: { from: 28, to: 30 },
+        salinity: { from: 30, to: 35 },
+        ph: { from: 6.5, to: 8.0 }
+      }
+    }
+  ];
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (growthStageDropdownRef.current && !growthStageDropdownRef.current.contains(event.target)) {
+        setIsGrowthStageDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   // Fetch data from Firebase
   useEffect(() => {
@@ -173,6 +274,31 @@ const WaterMonitoringV2 = () => {
 
   const closeLogsModal = () => {
     setIsLogsModalOpen(false);
+  };
+
+  // Handle growth stage selection
+  const handleGrowthStageSelect = async (stageId) => {
+    const selectedStage = growthStages.find(stage => stage.id === stageId);
+    setSelectedGrowthStage(stageId);
+    setIsGrowthStageDropdownOpen(false);
+    
+    // Console log the selected stage data
+    console.log('Selected Growth Stage:', selectedStage.label);
+    console.log('Duration:', selectedStage.duration);
+    console.log('Parameters:', selectedStage.params);
+    console.log('Temperature Range:', `${selectedStage.params.temperature.from}°C - ${selectedStage.params.temperature.to}°C`);
+    console.log('Salinity Range:', `${selectedStage.params.salinity.from} - ${selectedStage.params.salinity.to} ppt`);
+    console.log('pH Range:', `${selectedStage.params.ph.from} - ${selectedStage.params.ph.to}`);
+    
+    // Write to Firebase at /BNHS-Capiz/param (only parameters)
+    try {
+      const paramRef = ref(database, '/BNHS-Capiz/param');
+      await set(paramRef, selectedStage.params);
+      console.log('✅ Successfully written to Firebase at /BNHS-Capiz/param');
+      console.log('Data written:', selectedStage.params);
+    } catch (error) {
+      console.error('❌ Error writing to Firebase:', error);
+    }
   };
 
   const generatePDF = () => {
@@ -461,14 +587,63 @@ for Sustainable Capiz Shell Farming.
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8, ease: "easeOut", delay: 0.8 }}
           >
-            {/* Timeframe Dropdown */}
-            <motion.button
-              className="bg-slate-800/50 backdrop-blur-sm border border-slate-600 text-slate-200 px-4 py-2 rounded-lg flex items-center gap-2 min-w-[160px] cursor-default"
-              whileHover={{ scale: 1.02 }}
-            >
-              <span className="text-cyan-400">⏱️</span>
-              Real-time
-            </motion.button>
+            {/* Growth Stage Dropdown */}
+            <div className="relative" ref={growthStageDropdownRef}>
+              <motion.button
+                onClick={() => setIsGrowthStageDropdownOpen(!isGrowthStageDropdownOpen)}
+                className="bg-slate-800/50 backdrop-blur-sm border border-slate-600 text-slate-200 px-4 py-2 rounded-lg hover:bg-slate-700/50 transition-all duration-200 flex items-center gap-2 min-w-[200px]"
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+              >
+                <span className="text-purple-400">🐚</span>
+                <div className="flex-1 text-left">
+                  <div className="text-xs text-slate-400">Growth Stage</div>
+                  <div className="text-sm font-semibold">
+                    {growthStages.find(s => s.id === selectedGrowthStage)?.label}
+                  </div>
+                </div>
+                <motion.span 
+                  className="ml-auto"
+                  animate={{ rotate: isGrowthStageDropdownOpen ? 180 : 0 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  ▼
+                </motion.span>
+              </motion.button>
+              
+              <AnimatePresence>
+                {isGrowthStageDropdownOpen && (
+                  <motion.div 
+                    className="absolute top-full left-0 mt-2 w-full bg-slate-800/90 backdrop-blur-sm border border-slate-600 rounded-lg shadow-xl z-50 max-h-[400px] overflow-y-auto"
+                    variants={dropdownVariants}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                  >
+                    {growthStages.map((stage, index) => (
+                      <motion.button
+                        key={stage.id}
+                        onClick={() => handleGrowthStageSelect(stage.id)}
+                        className={`w-full text-left px-4 py-3 transition-colors duration-200 first:rounded-t-lg last:rounded-b-lg border-b border-slate-600/30 last:border-b-0 ${
+                          selectedGrowthStage === stage.id 
+                            ? 'bg-purple-500/20 text-purple-300' 
+                            : 'text-slate-200 hover:bg-slate-700/50'
+                        }`}
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05 }}
+                        whileHover={{ x: 5 }}
+                      >
+                        <div className="font-semibold">{stage.label}</div>
+                        <div className="text-xs text-slate-400 mt-1">{stage.duration}</div>
+                      </motion.button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+          
 
             {/* Save PDF Button */}
             <motion.button

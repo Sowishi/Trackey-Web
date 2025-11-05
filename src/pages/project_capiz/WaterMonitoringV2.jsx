@@ -218,37 +218,37 @@ const WaterMonitoringV2 = () => {
     
     return {
       'Dissolve Oxygen': { 
-        value: `${latestData.do?.val?.toFixed(2) || 'N/A'} ${latestData.do?.unit || 'ppm'}`, 
+        value: `${latestData.do?.toFixed(2) || 'N/A'} ${latestData.do?.unit || 'ppm'}`, 
         status: getWaterQualityStatus('do', latestData.do?.val), 
         icon: '💧' 
       },
       'Electrical Conductivity': { 
-        value: `${latestData.ec?.val?.toFixed(2) || 'N/A'} ${latestData.ec?.unit || 'μS/cm'}`, 
+        value: `${latestData.ec?.toFixed(2) || 'N/A'} ${latestData.ec?.unit || 'μS/cm'}`, 
         status: getWaterQualityStatus('ec', latestData.ec?.val), 
         icon: '⚡' 
       },
       'Potential of Hydrogen': { 
-        value: `${latestData.ph?.val?.toFixed(2) || 'N/A'} ${latestData.ph?.unit || 'pH'}`, 
+        value: `${latestData.ph?.toFixed(2) || 'N/A'} ${latestData.ph?.unit || 'pH'}`, 
         status: getWaterQualityStatus('ph', latestData.ph?.val), 
         icon: '🧪' 
       },
       'Salinity': { 
-        value: `${latestData.salinity?.val?.toFixed(2) || 'N/A'} ${latestData.salinity?.unit || 'ppt'}`, 
+        value: `${latestData.salinity.toFixed(2) || 'N/A'} ${latestData.salinity?.unit || 'ppt'}`, 
         status: getWaterQualityStatus('salinity', latestData.salinity?.val), 
         icon: '🧂' 
       },
       'Total Dissolve Solids': { 
-        value: `${latestData.tds?.val?.toFixed(2) || 'N/A'} ${latestData.tds?.unit || 'mg/L'}`, 
+        value: `${latestData.tds?.toFixed(2) || 'N/A'} ${latestData.tds?.unit || 'mg/L'}`, 
         status: getWaterQualityStatus('tds', latestData.tds?.val), 
         icon: '🔬' 
       },
       'Temperature': { 
-        value: `${latestData.temperature?.val?.toFixed(2) || 'N/A'} ${latestData.temperature?.unit || '°C'}`, 
+        value: `${latestData.temperature?.toFixed(2) || 'N/A'} ${latestData.temperature?.unit || '°C'}`, 
         status: getWaterQualityStatus('temp', latestData.temperature?.val), 
         icon: '🌡️' 
       },
       'Turbidity': { 
-        value: `${latestData.turbidity?.val?.toFixed(2) || 'N/A'} ${latestData.turbidity?.unit || 'NTU'}`, 
+        value: `${latestData.turbidity?.toFixed(2) || 'N/A'} ${latestData.turbidity?.unit || 'NTU'}`, 
         status: getWaterQualityStatus('turbidity', latestData.turbidity?.val), 
         icon: '💨' 
       }
@@ -261,12 +261,12 @@ const WaterMonitoringV2 = () => {
     
     return {
       'Water Basin': { 
-        value: `${latestData.waterBasin?.val?.toFixed(1) || 'N/A'} ${latestData.waterBasin?.unit || 'cm'}`, 
+        value: `${latestData.waterBasin?.toFixed(1) || 'N/A'} ${latestData.waterBasin?.unit || 'cm'}`, 
         status: getWaterLevelStatus(latestData.waterBasin?.val), 
         icon: '🏺' 
       },
       'Water Tank': { 
-        value: `${latestData.waterTank?.val?.toFixed(1) || 'N/A'} ${latestData.waterTank?.unit || 'cm'}`, 
+        value: `${latestData.waterTank?.toFixed(1) || 'N/A'} ${latestData.waterTank?.unit || 'cm'}`, 
         status: getWaterLevelStatus(latestData.waterTank?.val), 
         icon: '📊' 
       }

@@ -206,6 +206,7 @@ const WaterMonitoringV2 = () => {
   };
 
   const getWaterLevelStatus = (level) => {
+    if (level === undefined || level === null || level < 0) return 'danger';
     if (level >= 80) return 'excellent';
     if (level >= 60) return 'good';
     if (level >= 40) return 'warning';
@@ -218,37 +219,37 @@ const WaterMonitoringV2 = () => {
     
     return {
       'Dissolve Oxygen': { 
-        value: `${latestData.do?.toFixed(2) || 'N/A'} ${latestData.do?.unit || 'ppm'}`, 
+        value: `${latestData.do?.val?.toFixed(2) || 'N/A'} ${latestData.do?.unit || 'ppm'}`, 
         status: getWaterQualityStatus('do', latestData.do?.val), 
         icon: '💧' 
       },
       'Electrical Conductivity': { 
-        value: `${latestData.ec?.toFixed(2) || 'N/A'} ${latestData.ec?.unit || 'μS/cm'}`, 
+        value: `${latestData.ec?.val?.toFixed(2) || 'N/A'} ${latestData.ec?.unit || 'μS/cm'}`, 
         status: getWaterQualityStatus('ec', latestData.ec?.val), 
         icon: '⚡' 
       },
       'Potential of Hydrogen': { 
-        value: `${latestData.ph?.toFixed(2) || 'N/A'} ${latestData.ph?.unit || 'pH'}`, 
+        value: `${latestData.ph?.val?.toFixed(2) || 'N/A'} ${latestData.ph?.unit || 'pH'}`, 
         status: getWaterQualityStatus('ph', latestData.ph?.val), 
         icon: '🧪' 
       },
       'Salinity': { 
-        value: `${latestData.salinity.toFixed(2) || 'N/A'} ${latestData.salinity?.unit || 'ppt'}`, 
+        value: `${latestData.salinity?.val?.toFixed(2) || 'N/A'} ${latestData.salinity?.unit || 'ppt'}`, 
         status: getWaterQualityStatus('salinity', latestData.salinity?.val), 
         icon: '🧂' 
       },
       'Total Dissolve Solids': { 
-        value: `${latestData.tds?.toFixed(2) || 'N/A'} ${latestData.tds?.unit || 'mg/L'}`, 
+        value: `${latestData.tds?.val?.toFixed(2) || 'N/A'} ${latestData.tds?.unit || 'mg/L'}`, 
         status: getWaterQualityStatus('tds', latestData.tds?.val), 
         icon: '🔬' 
       },
       'Temperature': { 
-        value: `${latestData.temperature?.toFixed(2) || 'N/A'} ${latestData.temperature?.unit || '°C'}`, 
+        value: `${latestData.temperature?.val?.toFixed(2) || 'N/A'} ${latestData.temperature?.unit || '°C'}`, 
         status: getWaterQualityStatus('temp', latestData.temperature?.val), 
         icon: '🌡️' 
       },
       'Turbidity': { 
-        value: `${latestData.turbidity?.toFixed(2) || 'N/A'} ${latestData.turbidity?.unit || 'NTU'}`, 
+        value: `${latestData.turbidity?.val?.toFixed(2) || 'N/A'} ${latestData.turbidity?.unit || 'NTU'}`, 
         status: getWaterQualityStatus('turbidity', latestData.turbidity?.val), 
         icon: '💨' 
       }
@@ -259,15 +260,22 @@ const WaterMonitoringV2 = () => {
   const getWaterLevelData = () => {
     if (!latestData) return {};
     
+    const basinVal = latestData.waterBasin?.val;
+    const tankVal = latestData.waterTank?.val;
+    
     return {
       'Water Basin': { 
-        value: `${latestData.waterBasin?.toFixed(1) || 'N/A'} ${latestData.waterBasin?.unit || 'cm'}`, 
-        status: getWaterLevelStatus(latestData.waterBasin?.val), 
+        value: basinVal !== undefined && basinVal !== null && basinVal >= 0 
+          ? `${basinVal.toFixed(1)} ${latestData.waterBasin?.unit || 'cm'}` 
+          : 'N/A', 
+        status: getWaterLevelStatus(basinVal), 
         icon: '🏺' 
       },
       'Water Tank': { 
-        value: `${latestData.waterTank?.toFixed(1) || 'N/A'} ${latestData.waterTank?.unit || 'cm'}`, 
-        status: getWaterLevelStatus(latestData.waterTank?.val), 
+        value: tankVal !== undefined && tankVal !== null && tankVal >= 0 
+          ? `${tankVal.toFixed(1)} ${latestData.waterTank?.unit || 'cm'}` 
+          : 'N/A', 
+        status: getWaterLevelStatus(tankVal), 
         icon: '📊' 
       }
     };
@@ -449,15 +457,15 @@ const WaterMonitoringV2 = () => {
     // Prepare table data from filtered logs
     const tableData = filteredLogs.map(entry => [
       entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A',
-      entry.do ? entry.do.toFixed(2) : 'N/A',
-      entry.ec ? entry.ec.toFixed(2) : 'N/A',
-      entry.ph ? entry.ph.toFixed(2) : 'N/A',
-      entry.salinity ? entry.salinity.toFixed(2) : 'N/A',
-      entry.tds ? entry.tds.toFixed(2) : 'N/A',
-      entry.temperature ? entry.temperature.toFixed(2) : 'N/A',
-      entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A',
-      entry.waterBasin ? entry.waterBasin.toFixed(1) : 'N/A',
-      entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'
+      entry.do?.val !== undefined ? entry.do.val.toFixed(2) : 'N/A',
+      entry.ec?.val !== undefined ? entry.ec.val.toFixed(2) : 'N/A',
+      entry.ph?.val !== undefined ? entry.ph.val.toFixed(2) : 'N/A',
+      entry.salinity?.val !== undefined ? entry.salinity.val.toFixed(2) : 'N/A',
+      entry.tds?.val !== undefined ? entry.tds.val.toFixed(2) : 'N/A',
+      entry.temperature?.val !== undefined ? entry.temperature.val.toFixed(2) : 'N/A',
+      entry.turbidity?.val !== undefined ? entry.turbidity.val.toFixed(2) : 'N/A',
+      entry.waterBasin?.val !== undefined ? entry.waterBasin.val.toFixed(1) : 'N/A',
+      entry.waterTank?.val !== undefined ? entry.waterTank.val.toFixed(1) : 'N/A'
     ]);
 
     // Define table columns
@@ -1173,31 +1181,31 @@ for Sustainable Capiz Shell Farming.
                                 {entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.do ? entry.do.toFixed(2) : 'N/A'}
+                                {entry.do?.val !== undefined ? entry.do.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ec ? entry.ec.toFixed(2) : 'N/A'}
+                                {entry.ec?.val !== undefined ? entry.ec.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ph ? entry.ph.toFixed(2) : 'N/A'}
+                                {entry.ph?.val !== undefined ? entry.ph.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.salinity ? entry.salinity.toFixed(2) : 'N/A'}
+                                {entry.salinity?.val !== undefined ? entry.salinity.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.tds ? entry.tds.toFixed(2) : 'N/A'}
+                                {entry.tds?.val !== undefined ? entry.tds.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.temperature ? entry.temperature.toFixed(2) : 'N/A'}
+                                {entry.temperature?.val !== undefined ? entry.temperature.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.turbidity ? entry.turbidity.toFixed(2) : 'N/A'}
+                                {entry.turbidity?.val !== undefined ? entry.turbidity.val.toFixed(2) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterBasin ? entry.waterBasin.toFixed(1) : 'N/A'}
+                                {entry.waterBasin?.val !== undefined ? entry.waterBasin.val.toFixed(1) : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterTank ? entry.waterTank.toFixed(1) : 'N/A'}
+                                {entry.waterTank?.val !== undefined ? entry.waterTank.val.toFixed(1) : 'N/A'}
                               </td>
                             </motion.tr>
                           ))

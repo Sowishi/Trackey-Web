@@ -115,7 +115,7 @@ export const LOG_TEMPLATES = {
   }),
   
   EMERGENCY_UNLOCK: (keyNumber, unlockedBy) => ({
-    type: 'security',
+    type: 'emergency',
     action: 'Emergency Unlock',
     details: `Emergency unlock performed for Key ${keyNumber}`,
     user: unlockedBy

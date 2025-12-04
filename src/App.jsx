@@ -7,6 +7,7 @@ import Dashboard from './pages/trackey/pages/Dashboard'
 import KeysTrackingMobile from './pages/trackey/pages/KeysTrackingMobile'
 import ProtectedRoute from './pages/trackey/components/ProtectedRoute'
 import StruxisLogin from './pages/Struxis/Login'
+import Emission from './pages/Emission'
 import './App.css'
 
 function App() {
@@ -33,6 +34,7 @@ function App() {
           } 
         />
         <Route path="/Struxis" element={<StruxisLogin />} />
+        <Route path="/emission" element={<Emission />} />
       </Routes>
     </Router>
   )

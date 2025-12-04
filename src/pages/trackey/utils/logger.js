@@ -70,24 +70,31 @@ export const logErrorAction = (action, details, user = null, metadata = {}) => {
   return logSystemEvent('error', action, details, user, metadata)
 }
 
+/**
+ * Log user management events
+ */
+export const logUserManagementAction = (action, details, user = null, metadata = {}) => {
+  return logSystemEvent('user-management', action, details, user, metadata)
+}
+
 // Pre-defined log templates for common actions
 export const LOG_TEMPLATES = {
   USER_CREATED: (userName, createdBy) => ({
-    type: 'user',
+    type: 'user-management',
     action: 'User Created',
     details: `New user "${userName}" was created in the system`,
     user: createdBy
   }),
   
   USER_UPDATED: (userName, updatedBy) => ({
-    type: 'user',
+    type: 'user-management',
     action: 'User Updated',
     details: `User "${userName}" information was updated`,
     user: updatedBy
   }),
   
   USER_DELETED: (userName, deletedBy) => ({
-    type: 'user',
+    type: 'user-management',
     action: 'User Deleted',
     details: `User "${userName}" was removed from the system`,
     user: deletedBy

@@ -88,6 +88,8 @@ const DashboardHome = () => {
         return 'bg-red-100 text-red-800 border-red-200'
       case 'security':
         return 'bg-orange-100 text-orange-800 border-orange-200'
+      case 'user-management':
+        return 'bg-indigo-100 text-indigo-800 border-indigo-200'
       default:
         return 'bg-gray-100 text-gray-800 border-gray-200'
     }
@@ -125,6 +127,12 @@ const DashboardHome = () => {
         return (
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        )
+      case 'user-management':
+        return (
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
         )
       default:
@@ -183,10 +191,11 @@ const DashboardHome = () => {
       // Prepare table data
       const tableData = filteredLogs.map(log => {
         const date = new Date(log.timestamp)
+        const typeDisplay = log.type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
         return [
           date.toLocaleDateString(),
           date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          log.type.charAt(0).toUpperCase() + log.type.slice(1),
+          typeDisplay,
           log.action,
           log.details,
           log.user || 'System'
@@ -377,6 +386,7 @@ const DashboardHome = () => {
               >
                 <option value="all">All Types</option>
                 <option value="user">User Actions</option>
+                <option value="user-management">User Management</option>
                 <option value="schedule">Schedule Events</option>
                 <option value="system">System Events</option>
                 <option value="security">Security Events</option>
@@ -429,7 +439,7 @@ const DashboardHome = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-2 mb-1">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${getLogTypeColor(log.type)}`}>
-                            {log.type.charAt(0).toUpperCase() + log.type.slice(1)}
+                            {log.type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')}
                           </span>
                           <span className="text-sm text-gray-500">{formatTimestamp(log.timestamp)}</span>
                         </div>

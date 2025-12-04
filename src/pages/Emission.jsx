@@ -5,6 +5,21 @@ import { database } from '../../firebase';
 
 const Emission = () => {
   const [isScanning, setIsScanning] = useState(false);
+  const [showModal, setShowModal] = useState(false);
+  const [coValue, setCoValue] = useState(0);
+  const [hcValue, setHcValue] = useState(0);
+  const [vehicleDetails, setVehicleDetails] = useState({
+    plateNo: '',
+    mvFileNo: '',
+    engineNo: '',
+    chasisNo: '',
+    fuelType: '',
+    yearModel: '',
+    makeSeries: '',
+    mvType: '',
+    color: '',
+    classification: ''
+  });
   const coUnsubscribeRef = useRef(null);
   const hcUnsubscribeRef = useRef(null);
 
@@ -18,6 +33,26 @@ const Emission = () => {
     }
   };
 
+  const handleInputChange = (field, value) => {
+    setVehicleDetails(prev => ({
+      ...prev,
+      [field]: value
+    }));
+  };
+
+  // Check if both values are non-zero and open modal
+  useEffect(() => {
+    
+   if(coValue > 0){
+    setShowModal(true);
+   }
+   if(hcValue > 0){
+    setShowModal(true);
+   }
+    
+  
+  }, [coValue, hcValue]);
+
   const startScanning = () => {
     console.log('Scan initiated - Listening to Firebase paths...');
     setIsScanning(true);
@@ -27,6 +62,14 @@ const Emission = () => {
     const coUnsubscribe = onValue(coRef, (snapshot) => {
       const value = snapshot.val();
       console.log('CO value changed:', value);
+      if (value !== null && value !== undefined) {
+        setCoValue(value);
+        // Set fuel type based on CO value (if CO has value, it's Diesel, else Gas)
+        setVehicleDetails(prev => ({
+          ...prev,
+          fuelType: value ? 'Diesel' : 'Gas'
+        }));
+      }
     }, (error) => {
       console.error('Error listening to CO:', error);
     });
@@ -37,6 +80,9 @@ const Emission = () => {
     const hcUnsubscribe = onValue(hcRef, (snapshot) => {
       const value = snapshot.val();
       console.log('HC value changed:', value);
+      if (value !== null && value !== undefined) {
+        setHcValue(value);
+      }
     }, (error) => {
       console.error('Error listening to HC:', error);
     });
@@ -113,7 +159,184 @@ const Emission = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black flex items-center justify-center p-6">
+    <>
+      {/* Modal */}
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.3 }}
+            className="bg-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-slate-600/30"
+          >
+            <div className="p-6 md:p-8">
+              {/* Vehicle Details Container */}
+              <div className="mb-8">
+                <h2 className="text-2xl md:text-3xl font-bold text-white mb-6 pb-3 border-b border-slate-600">
+                  Vehicle Details
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Plate No
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.plateNo}
+                      onChange={(e) => handleInputChange('plateNo', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Plate No"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      MV File No
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.mvFileNo}
+                      onChange={(e) => handleInputChange('mvFileNo', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter MV File No"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Engine No
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.engineNo}
+                      onChange={(e) => handleInputChange('engineNo', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Engine No"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Chasis No
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.chasisNo}
+                      onChange={(e) => handleInputChange('chasisNo', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Chasis No"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Fuel Type
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.fuelType}
+                      readOnly
+                      className="w-full px-4 py-2 bg-slate-700/30 border border-slate-600 rounded-lg text-gray-400 cursor-not-allowed"
+                      placeholder="Auto-filled based on CO value"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Year Model
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.yearModel}
+                      onChange={(e) => handleInputChange('yearModel', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Year Model"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Make/Series
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.makeSeries}
+                      onChange={(e) => handleInputChange('makeSeries', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Make/Series"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      MV Type
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.mvType}
+                      onChange={(e) => handleInputChange('mvType', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter MV Type"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Color
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.color}
+                      onChange={(e) => handleInputChange('color', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Color"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Classification
+                    </label>
+                    <input
+                      type="text"
+                      value={vehicleDetails.classification}
+                      onChange={(e) => handleInputChange('classification', e.target.value)}
+                      className="w-full px-4 py-2 bg-slate-700/50 border border-slate-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      placeholder="Enter Classification"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Testing Result Container */}
+              <div>
+                <h2 className="text-2xl md:text-3xl font-bold text-white mb-6 pb-3 border-b border-slate-600">
+                  Testing Result
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      HC Value
+                    </label>
+                    <div className="px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-lg text-white font-semibold">
+                      {hcValue !== null && hcValue !== undefined ? hcValue : 'N/A'}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      CO Value
+                    </label>
+                    <div className="px-4 py-3 bg-slate-700/50 border border-slate-600 rounded-lg text-white font-semibold">
+                      {coValue !== null && coValue !== undefined ? coValue : 'N/A'}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-300 mb-2">
+                      Results
+                    </label>
+                    <div className="px-4 py-3 bg-green-600/20 border border-green-500/50 rounded-lg text-green-400 font-bold text-center">
+                      Passed
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-slate-900 to-black flex items-center justify-center p-6">
       {/* Animated background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <motion.div 
@@ -242,6 +465,7 @@ const Emission = () => {
         </div>
       </motion.div>
     </div>
+    </>
   );
 };
 

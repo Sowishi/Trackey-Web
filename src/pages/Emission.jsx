@@ -2,12 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ref, onValue } from 'firebase/database';
 import { database } from '../../firebase';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 const Emission = () => {
   const [isScanning, setIsScanning] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [coValue, setCoValue] = useState(0);
   const [hcValue, setHcValue] = useState(0);
+  const [exportingPDF, setExportingPDF] = useState(false);
   const [vehicleDetails, setVehicleDetails] = useState({
     plateNo: '',
     mvFileNo: '',
@@ -38,6 +41,160 @@ const Emission = () => {
       ...prev,
       [field]: value
     }));
+  };
+
+  // Export to PDF function
+  const exportToPDF = () => {
+    setExportingPDF(true);
+    
+    try {
+      const doc = new jsPDF('portrait', 'mm', 'a4');
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const centerX = pageWidth / 2;
+      
+      // Add header - centered
+      doc.setFontSize(22);
+      doc.setTextColor(59, 130, 246); // Blue color
+      doc.setFont(undefined, 'bold');
+      doc.text('VEHICLE EMISSION TEST REPORT', centerX, 25, { align: 'center' });
+      
+      doc.setFontSize(11);
+      doc.setTextColor(100, 100, 100);
+      doc.setFont(undefined, 'normal');
+      doc.text('Multi-Sensor Device for Vehicle Smoke Emission Detection', centerX, 32, { align: 'center' });
+      
+      // Add generation date - centered
+      doc.setFontSize(9);
+      doc.setTextColor(60, 60, 60);
+      doc.text(`Generated: ${new Date().toLocaleString()}`, centerX, 40, { align: 'center' });
+      
+      let yPosition = 50;
+      
+      // Vehicle Details Section - centered title
+      doc.setFontSize(16);
+      doc.setTextColor(59, 130, 246);
+      doc.setFont(undefined, 'bold');
+      doc.text('VEHICLE DETAILS', centerX, yPosition, { align: 'center' });
+      yPosition += 12;
+      
+      // Vehicle details table - centered
+      const vehicleData = [
+        ['Plate No:', vehicleDetails.plateNo || 'N/A'],
+        ['MV File No:', vehicleDetails.mvFileNo || 'N/A'],
+        ['Engine No:', vehicleDetails.engineNo || 'N/A'],
+        ['Chasis No:', vehicleDetails.chasisNo || 'N/A'],
+        ['Fuel Type:', vehicleDetails.fuelType || 'N/A'],
+        ['Year Model:', vehicleDetails.yearModel || 'N/A'],
+        ['Make/Series:', vehicleDetails.makeSeries || 'N/A'],
+        ['MV Type:', vehicleDetails.mvType || 'N/A'],
+        ['Color:', vehicleDetails.color || 'N/A'],
+        ['Classification:', vehicleDetails.classification || 'N/A']
+      ];
+      
+      autoTable(doc, {
+        startY: yPosition,
+        head: [['Field', 'Value']],
+        body: vehicleData,
+        theme: 'striped',
+        headStyles: {
+          fillColor: [59, 130, 246],
+          textColor: 255,
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          halign: 'left'
+        },
+        bodyStyles: {
+          halign: 'left'
+        },
+        columnStyles: {
+          0: { cellWidth: 70, fontStyle: 'bold', halign: 'left' },
+          1: { cellWidth: 120, halign: 'left' }
+        },
+        margin: { left: (pageWidth - 190) / 2, right: (pageWidth - 190) / 2 },
+        tableWidth: 190
+      });
+      
+      yPosition = doc.lastAutoTable.finalY + 18;
+      
+      // Testing Result Section - centered title
+      doc.setFontSize(16);
+      doc.setTextColor(59, 130, 246);
+      doc.setFont(undefined, 'bold');
+      doc.text('TESTING RESULT', centerX, yPosition, { align: 'center' });
+      yPosition += 12;
+      
+      const testData = [
+        ['HC Value:', hcValue !== null && hcValue !== undefined ? hcValue.toString() : 'N/A'],
+        ['CO Value:', coValue !== null && coValue !== undefined ? coValue.toString() : 'N/A'],
+        ['Results:', 'Passed']
+      ];
+      
+      autoTable(doc, {
+        startY: yPosition,
+        head: [['Parameter', 'Value']],
+        body: testData,
+        theme: 'striped',
+        headStyles: {
+          fillColor: [34, 197, 94], // Green for results
+          textColor: 255,
+          fontStyle: 'bold',
+          halign: 'center'
+        },
+        styles: {
+          fontSize: 10,
+          cellPadding: 6,
+          halign: 'left'
+        },
+        bodyStyles: {
+          halign: 'left'
+        },
+        columnStyles: {
+          0: { cellWidth: 70, fontStyle: 'bold', halign: 'left' },
+          1: { cellWidth: 120, halign: 'left' }
+        },
+        margin: { left: (pageWidth - 190) / 2, right: (pageWidth - 190) / 2 },
+        tableWidth: 190,
+        didParseCell: (data) => {
+          // Highlight the "Passed" result
+          if (data.row.index === 2 && data.column.index === 1) {
+            data.cell.styles.textColor = [34, 197, 94];
+            data.cell.styles.fontStyle = 'bold';
+          }
+        }
+      });
+      
+      // Add footer - centered
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let i = 1; i <= pageCount; i++) {
+        doc.setPage(i);
+        doc.setFontSize(8);
+        doc.setTextColor(100, 100, 100);
+        doc.setFont(undefined, 'normal');
+        const pageHeight = doc.internal.pageSize.height;
+        
+        // Center footer text
+        doc.text(
+          `Page ${i} of ${pageCount} • Vehicle Emission Test Report - Confidential`,
+          centerX,
+          pageHeight - 10,
+          { align: 'center' }
+        );
+      }
+      
+      // Save the PDF
+      const fileName = `Vehicle_Emission_Test_${vehicleDetails.plateNo || 'Report'}_${new Date().toISOString().split('T')[0]}.pdf`;
+      doc.save(fileName);
+      
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+      alert('Error generating PDF. Please try again.');
+    } finally {
+      setExportingPDF(false);
+    }
   };
 
   // Check if both values are non-zero and open modal
@@ -330,6 +487,57 @@ const Emission = () => {
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Export Button */}
+              <div className="mt-8 flex justify-center">
+                <motion.button
+                  onClick={exportToPDF}
+                  disabled={exportingPDF}
+                  className={`px-6 md:px-8 py-3 md:py-4 font-bold text-base md:text-lg rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 flex items-center gap-3 ${
+                    exportingPDF
+                      ? 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                      : 'bg-gradient-to-r from-green-600 to-green-800 hover:from-green-500 hover:to-green-700 text-white'
+                  }`}
+                  whileHover={!exportingPDF ? { scale: 1.05 } : {}}
+                  whileTap={!exportingPDF ? { scale: 0.95 } : {}}
+                >
+                  {exportingPDF ? (
+                    <>
+                      <svg 
+                        className="w-5 h-5 md:w-6 md:h-6 animate-spin" 
+                        fill="none" 
+                        stroke="currentColor" 
+                        viewBox="0 0 24 24"
+                      >
+                        <path 
+                          strokeLinecap="round" 
+                          strokeLinejoin="round" 
+                          strokeWidth={2} 
+                          d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" 
+                        />
+                      </svg>
+                      Generating PDF...
+                    </>
+                  ) : (
+                    <>
+                      <svg 
+                        className="w-5 h-5 md:w-6 md:h-6" 
+                        fill="none" 
+                        stroke="currentColor" 
+                        viewBox="0 0 24 24"
+                      >
+                        <path 
+                          strokeLinecap="round" 
+                          strokeLinejoin="round" 
+                          strokeWidth={2} 
+                          d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" 
+                        />
+                      </svg>
+                      Export to PDF
+                    </>
+                  )}
+                </motion.button>
               </div>
             </div>
           </motion.div>

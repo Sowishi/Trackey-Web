@@ -4,6 +4,7 @@ import { ref, onValue } from 'firebase/database';
 import { database } from '../../firebase';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import emissionLogo from '../assets/emission_logo.png';
 
 const Emission = () => {
   const [isScanning, setIsScanning] = useState(false);
@@ -44,7 +45,7 @@ const Emission = () => {
   };
 
   // Export to PDF function
-  const exportToPDF = () => {
+  const exportToPDF = async () => {
     setExportingPDF(true);
     
     try {
@@ -52,23 +53,43 @@ const Emission = () => {
       const pageWidth = doc.internal.pageSize.getWidth();
       const centerX = pageWidth / 2;
       
-      // Add header - centered
+      // Add logo at the top - centered
+      const logoWidth = 40; // mm
+      const logoHeight = 40; // mm (maintaining aspect ratio)
+      const logoX = centerX - (logoWidth / 2);
+      
+      // Convert image to base64 and add to PDF
+      const img = new Image();
+      img.src = emissionLogo;
+      
+      await new Promise((resolve) => {
+        img.onload = () => {
+          doc.addImage(img, 'PNG', logoX, 10, logoWidth, logoHeight);
+          resolve();
+        };
+        img.onerror = () => {
+          console.warn('Logo image failed to load, continuing without logo');
+          resolve();
+        };
+      });
+      
+      // Add header - centered (adjusted position to account for logo)
       doc.setFontSize(22);
       doc.setTextColor(59, 130, 246); // Blue color
       doc.setFont(undefined, 'bold');
-      doc.text('VEHICLE EMISSION TEST REPORT', centerX, 25, { align: 'center' });
+      doc.text('VEHICLE EMISSION TEST REPORT', centerX, 60, { align: 'center' });
       
       doc.setFontSize(11);
       doc.setTextColor(100, 100, 100);
       doc.setFont(undefined, 'normal');
-      doc.text('Multi-Sensor Device for Vehicle Smoke Emission Detection', centerX, 32, { align: 'center' });
+      doc.text('Multi-Sensor Device for Vehicle Smoke Emission Detection', centerX, 67, { align: 'center' });
       
       // Add generation date - centered
       doc.setFontSize(9);
       doc.setTextColor(60, 60, 60);
-      doc.text(`Generated: ${new Date().toLocaleString()}`, centerX, 40, { align: 'center' });
+      doc.text(`Generated: ${new Date().toLocaleString()}`, centerX, 75, { align: 'center' });
       
-      let yPosition = 50;
+      let yPosition = 85;
       
       // Vehicle Details Section - centered title
       doc.setFontSize(16);
@@ -327,6 +348,20 @@ const Emission = () => {
             className="bg-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto border border-slate-600/30"
           >
             <div className="p-6 md:p-8">
+              {/* Logo in Modal */}
+              <motion.div 
+                className="flex justify-center mb-6"
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+              >
+                <img
+                  src={emissionLogo}
+                  alt="Emission Logo"
+                  className="w-20 h-20 md:w-24 md:h-24 object-contain"
+                />
+              </motion.div>
+
               {/* Vehicle Details Container */}
               <div className="mb-8">
                 <h2 className="text-2xl md:text-3xl font-bold text-white mb-6 pb-3 border-b border-slate-600">
@@ -594,6 +629,21 @@ const Emission = () => {
         animate="visible"
       >
         <div className="bg-slate-800/20 backdrop-blur-sm border border-slate-600/30 rounded-2xl p-8 md:p-12 lg:p-16 shadow-2xl">
+          {/* Logo */}
+          <motion.div 
+            className="flex justify-center mb-6 md:mb-8"
+            variants={itemVariants}
+          >
+            <motion.img
+              src={emissionLogo}
+              alt="Emission Logo"
+              className="w-24 h-24 md:w-32 md:h-32 object-contain"
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5 }}
+            />
+          </motion.div>
+
           {/* Description Text */}
           <motion.div 
             className="text-center mb-8 md:mb-12"

@@ -284,6 +284,14 @@ const WaterMonitoringV2 = () => {
   const waterQualityData = getWaterQualityData();
   const waterLevelData = getWaterLevelData();
 
+  // Helper function to safely format numbers
+  const formatNumber = (value, decimals = 2) => {
+    if (value === null || value === undefined) return 'N/A';
+    const numValue = typeof value === 'number' ? value : parseFloat(value);
+    if (isNaN(numValue)) return 'N/A';
+    return numValue.toFixed(decimals);
+  };
+
   // Filter logs by time range
   const getFilteredLogs = () => {
     if (logsTimeFilter === 'all') {
@@ -319,7 +327,7 @@ const WaterMonitoringV2 = () => {
     
     // Fetch logs data from Firebase
     const logsRef = ref(database, '/BNHS-Capiz/logs');
-    onValue(logsRef, (snapshot) => {
+    const unsubscribe = onValue(logsRef, (snapshot) => {
       const data = snapshot.val();
       console.log('Logs data from Firebase:', data);
       
@@ -328,7 +336,12 @@ const WaterMonitoringV2 = () => {
         const logsArray = Object.entries(data).map(([key, value]) => ({
           id: key,
           ...value
-        })).sort((a, b) => b.timestamp - a.timestamp);
+        })).sort((a, b) => {
+          // Handle timestamp comparison (ensure both are numbers)
+          const timestampA = typeof a.timestamp === 'number' ? a.timestamp : 0;
+          const timestampB = typeof b.timestamp === 'number' ? b.timestamp : 0;
+          return timestampB - timestampA;
+        });
         
         console.log('Processed logs array:', logsArray);
         setLogsData(logsArray);
@@ -336,7 +349,16 @@ const WaterMonitoringV2 = () => {
         console.log('No logs data available');
         setLogsData([]);
       }
+    }, (error) => {
+      console.error('Error fetching logs from Firebase:', error);
+      setLogsData([]);
     });
+    
+    // Store unsubscribe function for cleanup (optional, as modal controls this)
+    // Return cleanup function if needed
+    return () => {
+      // Cleanup will be handled when component unmounts or modal closes
+    };
   };
 
   const closeLogsModal = () => {
@@ -457,15 +479,15 @@ const WaterMonitoringV2 = () => {
     // Prepare table data from filtered logs
     const tableData = filteredLogs.map(entry => [
       entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A',
-      entry.do?.val !== undefined ? entry.do.val.toFixed(2) : 'N/A',
-      entry.ec?.val !== undefined ? entry.ec.val.toFixed(2) : 'N/A',
-      entry.ph?.val !== undefined ? entry.ph.val.toFixed(2) : 'N/A',
-      entry.salinity?.val !== undefined ? entry.salinity.val.toFixed(2) : 'N/A',
-      entry.tds?.val !== undefined ? entry.tds.val.toFixed(2) : 'N/A',
-      entry.temperature?.val !== undefined ? entry.temperature.val.toFixed(2) : 'N/A',
-      entry.turbidity?.val !== undefined ? entry.turbidity.val.toFixed(2) : 'N/A',
-      entry.waterBasin?.val !== undefined ? entry.waterBasin.val.toFixed(1) : 'N/A',
-      entry.waterTank?.val !== undefined ? entry.waterTank.val.toFixed(1) : 'N/A'
+      formatNumber(entry.do, 2),
+      formatNumber(entry.ec, 2),
+      formatNumber(entry.ph, 2),
+      formatNumber(entry.salinity, 2),
+      formatNumber(entry.tds, 2),
+      formatNumber(entry.temperature, 2),
+      formatNumber(entry.turbidity, 2),
+      formatNumber(entry.waterBasin, 1),
+      formatNumber(entry.waterTank, 1)
     ]);
 
     // Define table columns
@@ -1181,31 +1203,31 @@ for Sustainable Capiz Shell Farming.
                                 {entry.timestamp ? new Date(entry.timestamp * 1000).toLocaleString() : 'N/A'}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.do?.val !== undefined ? entry.do.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.do, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ec?.val !== undefined ? entry.ec.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.ec, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.ph?.val !== undefined ? entry.ph.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.ph, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.salinity?.val !== undefined ? entry.salinity.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.salinity, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.tds?.val !== undefined ? entry.tds.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.tds, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.temperature?.val !== undefined ? entry.temperature.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.temperature, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.turbidity?.val !== undefined ? entry.turbidity.val.toFixed(2) : 'N/A'}
+                                {formatNumber(entry.turbidity, 2)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterBasin?.val !== undefined ? entry.waterBasin.val.toFixed(1) : 'N/A'}
+                                {formatNumber(entry.waterBasin, 1)}
                               </td>
                               <td className="px-4 py-3 text-slate-200">
-                                {entry.waterTank?.val !== undefined ? entry.waterTank.val.toFixed(1) : 'N/A'}
+                                {formatNumber(entry.waterTank, 1)}
                               </td>
                             </motion.tr>
                           ))

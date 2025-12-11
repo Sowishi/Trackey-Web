@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ref, onValue, off, set } from 'firebase/database'
+import { database } from '../../../../firebase'
 import Sidebar from '../components/Sidebar'
 import DashboardHome from '../components/Dashboard'
 import KeysTracking from '../components/KeysTracking'
@@ -9,11 +11,12 @@ import ManageRegisteredRFID from '../components/ManageRegisteredRFID'
 import Schedule from './Schedule'
 import About from './About'
 import DashboardHeader from '../components/DashboardHeader'
-import { logSystemAction } from '../utils/logger'
+import { logSystemAction, logSecurityAction } from '../utils/logger'
 
 const Dashboard = () => {
   const [activeTab, setActiveTab] = useState('dashboard')
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
+  const [showIntruderAlert, setShowIntruderAlert] = useState(false)
   const navigate = useNavigate()
 
   // Log system startup
@@ -23,6 +26,30 @@ const Dashboard = () => {
       'Trackey dashboard accessed and initialized',
       'Admin'
     )
+  }, [])
+
+  // Listen to intruder alert from Firebase
+  useEffect(() => {
+    const intruderRef = ref(database, 'CNSHS-TRACKEY/is_intruder')
+    
+    const unsubscribe = onValue(
+      intruderRef,
+      (snapshot) => {
+        const isIntruder = snapshot.val()
+        if (isIntruder === true) {
+          setShowIntruderAlert(true)
+        } else {
+          setShowIntruderAlert(false)
+        }
+      },
+      (error) => {
+        console.error('Error listening to intruder alert:', error)
+      }
+    )
+
+    return () => {
+      off(intruderRef, 'value', unsubscribe)
+    }
   }, [])
 
   const handleLogout = () => {
@@ -42,6 +69,28 @@ const Dashboard = () => {
 
   const cancelLogout = () => {
     setShowLogoutConfirm(false)
+  }
+
+  const handleAcknowledgeIntruderAlert = async () => {
+    try {
+      // Set Firebase value to false
+      const intruderRef = ref(database, 'CNSHS-TRACKEY/is_intruder')
+      await set(intruderRef, false)
+      
+      // Log the acknowledgment as a security event
+      await logSecurityAction(
+        'Intruder Alert Acknowledged',
+        'Intruder alert has been acknowledged and reset by administrator',
+        'Admin'
+      )
+      
+      // Close the modal (will also be closed automatically by the listener when Firebase updates)
+      setShowIntruderAlert(false)
+    } catch (error) {
+      console.error('Error acknowledging intruder alert:', error)
+      // Still close the modal even if there's an error
+      setShowIntruderAlert(false)
+    }
   }
 
 
@@ -137,6 +186,32 @@ const Dashboard = () => {
                   Logout
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Intruder Alert Modal */}
+      {showIntruderAlert && (
+        <div className="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center z-[100] p-4 animate-pulse">
+          <div className="bg-white rounded-2xl shadow-2xl p-8 max-w-lg w-full mx-4 border-4 border-red-500 animate-bounce">
+            <div className="text-center">
+              <div className="w-24 h-24 bg-red-500 rounded-full flex items-center justify-center mx-auto mb-6 animate-pulse">
+                <svg className="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+                </svg>
+              </div>
+              <h2 className="text-4xl font-bold text-red-600 mb-4 animate-pulse">INTRUDER ALERT</h2>
+              <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-6">
+                <p className="text-lg text-red-800 font-semibold mb-2">⚠️ SECURITY BREACH DETECTED ⚠️</p>
+                <p className="text-gray-700">An unauthorized access attempt has been detected. Please take immediate security measures.</p>
+              </div>
+              <button
+                onClick={handleAcknowledgeIntruderAlert}
+                className="px-8 py-3 text-lg font-semibold text-white bg-red-600 rounded-xl hover:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-500 focus:ring-offset-2 transition-all duration-200 shadow-lg"
+              >
+                Acknowledge Alert
+              </button>
             </div>
           </div>
         </div>
